@@ -145,13 +145,13 @@
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Overall Progress</span>
-          <span id="progressText" class="text-sm font-bold text-navy-900">0 / 4 Passed</span>
+          <span id="progressText" class="text-sm font-bold text-navy-900">0 / 5 Passed</span>
         </div>
         <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
           <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
         </div>
         <p class="text-xs text-slate-500 mt-2.5 leading-relaxed">
-          Complete all 4 sequential checkpoints to unlock your downloadable Competency Completion Certificate.
+          Complete all 5 checkpoints to unlock your downloadable Competency Completion Certificate.
         </p>
       </div>
 
@@ -198,7 +198,7 @@
         <h3 class="text-lg font-bold text-navy-900">Reset All Progress?</h3>
       </div>
       <p class="text-sm text-slate-600 mb-5">
-        This will clear all entered matrices, CSV uploads, and metric values across Parts 1–4 and reset your progress to <strong>Pending</strong>.
+        This will clear all entered matrices, CSV uploads, and metric values across Parts 1–5 and reset your progress to <strong>Pending</strong>.
       </p>
       <div class="flex justify-end gap-3">
         <button id="cancelResetBtn" type="button" class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
@@ -217,6 +217,7 @@
       V_op: 1.5,
       Nsim: 1500,
       ic: { x0: 0.5, y0: -1.0, dyaw0: -0.3 },
+      task1Wns: [1, 2, 5, 10, 25],
       // Support both rounded lab handout values (0.102, 0.457) and inch-converted values (4*0.0254, 18*0.0254)
       paramSets: [
         { name: 'inch', r: 4 * 0.0254, L: 18 * 0.0254 },
@@ -227,6 +228,54 @@
     LAB4.psi_op = Math.atan2(LAB4.yw, LAB4.xw);
     LAB4.tfin = LAB4.D / LAB4.V_op;
     LAB4.dt = LAB4.tfin / (LAB4.Nsim - 1);
+
+    // Precompute exact 3rd-order ITAE prototype stepinfo metrics (wn = 1) via RK4:
+    // T(s) = 1 / (s^3 + 1.75*s^2 + 2.15*s + 1)
+    function computeITAEPrototypeMetrics() {
+      const dt = 0.001;
+      const steps = 16000; // t = 0 to 16 s
+      let x1 = 0, x2 = 0, x3 = 0;
+
+      const deriv = (a, b, c) => [b, c, 1.0 - a - 2.15 * b - 1.75 * c];
+
+      let maxY = 0;
+      let lastOutIdx = 0;
+      let prevY = 0;
+      let yAtOut = 0;
+      let yAfterOut = 0;
+
+      for (let k = 1; k <= steps; k++) {
+        const k1 = deriv(x1, x2, x3);
+        const k2 = deriv(x1 + 0.5 * dt * k1[0], x2 + 0.5 * dt * k1[1], x3 + 0.5 * dt * k1[2]);
+        const k3 = deriv(x1 + 0.5 * dt * k2[0], x2 + 0.5 * dt * k2[1], x3 + 0.5 * dt * k2[2]);
+        const k4 = deriv(x1 + dt * k3[0], x2 + dt * k3[1], x3 + dt * k3[2]);
+
+        x1 += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+        x2 += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        x3 += (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+
+        if (x1 > maxY) maxY = x1;
+        if (Math.abs(x1 - 1.0) > 0.02) {
+          lastOutIdx = k;
+          yAtOut = x1;
+        } else if (k === lastOutIdx + 1) {
+          yAfterOut = x1;
+        }
+        prevY = x1;
+      }
+
+      // Linear interpolation for exact 2% boundary crossing
+      const eOut = Math.abs(yAtOut - 1.0);
+      const eIn = Math.abs(yAfterOut - 1.0);
+      const frac = (eOut > eIn) ? (eOut - 0.02) / (eOut - eIn) : 0;
+      const ts1 = (lastOutIdx + frac) * dt;
+      const po1 = (maxY - 1.0) * 100;
+
+      return { ts1, po1 };
+    }
+
+    const ITAE_PROTO = computeITAEPrototypeMetrics();
+    const REF_TASK1_TABLE = LAB4.task1Wns.map(wn => [wn, ITAE_PROTO.ts1 / wn, ITAE_PROTO.po1]);
 
     function getAB(r, L) {
       const c = Math.cos(LAB4.psi_op);
@@ -286,7 +335,6 @@
         }
       }
 
-      // Check sign-flipped K (if student used A + BK instead of A - BK)
       const Kneg = K.map(row => row.map(v => -v));
       let negBestErr = Infinity;
       for (const ps of LAB4.paramSets) {
@@ -299,7 +347,6 @@
         if (errN < negBestErr) negBestErr = errN;
       }
 
-      // Allow 4% tolerance to accommodate 3-4 sig fig rounding of K entries
       const passed = best.maxRelErr <= 0.04;
       return { ...best, passed, signFlipped: !passed && negBestErr <= 0.04 };
     }
@@ -396,7 +443,7 @@
         const Vt = (r / 2) * (ut1 + ut2);
         sumVt2 += Vt * Vt;
       }
-      const J_in = sumVt2 / N; // matches dsgn.m: 1/N * sum(Vt.^2)
+      const J_in = sumVt2 / N;
       const J_in_Nm1 = sumVt2 / Nu;
       const T = t[N - 1];
       const J = Math.sqrt(J_err + T * T * J_in);
@@ -414,18 +461,22 @@
     // APPLICATION STATE
     // =========================================================================
     const TABS_META = [
-      { id: 1, short: 'Part 1', title: 'Regulator Gains (K)', subtitle: 'Task 3(d) • ITAE Pole Placement' },
-      { id: 2, short: 'Part 2', title: 'Closed-Loop Sim', subtitle: 'Task 4(e) • CSV Trajectory' },
-      { id: 3, short: 'Part 3', title: 'Design Metric (J)', subtitle: 'Task 5(h) • Performance Score' },
-      { id: 4, short: 'Part 4', title: 'Additional ωₙ Designs', subtitle: 'Task 6(c) • 2 More Cases' },
-      { id: 5, short: 'Certificate', title: 'Completion Certificate', subtitle: 'Download .PNG Proof' }
+      { id: 1, short: 'Part 1', title: 'ITAE Transient Table', subtitle: 'Task 1(d) • 5×3 CSV Table' },
+      { id: 2, short: 'Part 2', title: 'Regulator Gains (K)', subtitle: 'Task 3(d) • ITAE Pole Placement' },
+      { id: 3, short: 'Part 3', title: 'Closed-Loop Sim', subtitle: 'Task 4(e) • CSV Trajectory' },
+      { id: 4, short: 'Part 4', title: 'Design Metric (J)', subtitle: 'Task 5(h) • Performance Score' },
+      { id: 5, short: 'Part 5', title: 'Additional ωₙ Designs', subtitle: 'Task 6(c) • 2 More Cases' },
+      { id: 6, short: 'Certificate', title: 'Completion Certificate', subtitle: 'Download .PNG Proof' }
     ];
 
     function createInitialState() {
       return {
         activeTab: 1,
-        status: { 1: 'pending', 2: 'pending', 3: 'pending', 4: 'pending' },
+        status: { 1: 'pending', 2: 'pending', 3: 'pending', 4: 'pending', 5: 'pending' },
         part1: {
+          upload: null // { fileName, matrix, cellOk, passedCount, messages, passed }
+        },
+        part2: {
           wn: '',
           K: null,
           kFileName: '',
@@ -433,15 +484,15 @@
           verified: null, // { wn, K, ps, refSim }
           feedback: null
         },
-        part2: {
+        part3: {
           upload: null // { fileName, data, metrics, messages, passed }
         },
-        part3: {
+        part4: {
           inputs: { J_err: '', J_in: '', J: '' },
           verified: null,
           feedback: null
         },
-        part4: {
+        part5: {
           designs: [
             { wn: '', K: null, kFileName: '', kError: '', J: '' },
             { wn: '', K: null, kFileName: '', kError: '', J: '' }
@@ -456,11 +507,11 @@
     let appState = createInitialState();
 
     function allPartsPassed() {
-      return [1, 2, 3, 4].every(id => appState.status[id] === 'passed');
+      return [1, 2, 3, 4, 5].every(id => appState.status[id] === 'passed');
     }
 
     function countPassed() {
-      return [1, 2, 3, 4].filter(id => appState.status[id] === 'passed').length;
+      return [1, 2, 3, 4, 5].filter(id => appState.status[id] === 'passed').length;
     }
 
     function updateCompletionTimestamp() {
@@ -472,7 +523,131 @@
     }
 
     // =========================================================================
-    // K MATRIX CSV PARSING & PART 1 VALIDATION (TASK 3d)
+    // CSV PARSING HELPER
+    // =========================================================================
+    function parseNumericCSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+      const rows = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
+        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())) && p.trim().toLowerCase() !== 'nan')) {
+          continue;
+        }
+        const nums = parts.map(p => {
+          const s = p.trim();
+          if (s === '' || s.toLowerCase() === 'nan') return NaN;
+          return Number(s);
+        });
+        if (nums.length > 0) rows.push(nums);
+      }
+      return rows;
+    }
+
+    // =========================================================================
+    // PART 1 VALIDATION (TASK 1d — 5×3 ITAE TRANSIENT TABLE CSV)
+    // =========================================================================
+    function parseTask1TableCSV(text) {
+      const rows = parseNumericCSV(text);
+      if (rows.length === 0) {
+        return { error: 'No numeric data found. Export your table with writetable(...) or writematrix(...).' };
+      }
+      if (rows.length === 3 && rows[0].length === 5) {
+        return { error: 'Detected a 3×5 matrix instead of 5×3. Check that ωₙ, TS, and PO are column vectors.' };
+      }
+      if (rows.length === 5 && rows[0].length === 2) {
+        return { error: 'Detected 2 columns instead of 3. Include ωₙ = [1; 2; 5; 10; 25] as Column 1: [wns(:), TS(:), PO(:)].' };
+      }
+      if (rows.length !== 5 || rows.some(r => r.length !== 3)) {
+        return { error: `Expected a 5×3 CSV table ([ωₙ, Settling Time, Percent Overshoot]), but found ${rows.length}×${rows[0].length}.` };
+      }
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (isNaN(rows[r][c]) || !isFinite(rows[r][c])) {
+            return { error: `Entry (row ${r + 1}, col ${c + 1}) is NaN or invalid.` };
+          }
+        }
+      }
+      return { matrix: rows };
+    }
+
+    function evaluatePart1CSV(fileName, text) {
+      const parsed = parseTask1TableCSV(text);
+      if (parsed.error) {
+        appState.part1.upload = {
+          fileName,
+          matrix: null,
+          cellOk: null,
+          passedCount: 0,
+          messages: [parsed.error],
+          passed: false
+        };
+        appState.status[1] = 'try_again';
+        updateCompletionTimestamp();
+        renderSidebar();
+        renderMain();
+        return;
+      }
+
+      const mat = parsed.matrix;
+      const cellOk = Array.from({ length: 5 }, () => [false, false, false]);
+      const messages = [];
+      let passedCount = 0;
+      let poFracHint = false;
+      let tsPolyHint = false;
+
+      for (let r = 0; r < 5; r++) {
+        const [refWn, refTs, refPo] = REF_TASK1_TABLE[r];
+        const [stuWn, stuTs, stuPo] = mat[r];
+
+        const wnOk = Math.abs(stuWn - refWn) <= 1e-3;
+        const tsOk = Math.abs(stuTs - refTs) <= Math.max(0.01, 0.03 * refTs);
+        const poOk = Math.abs(stuPo - refPo) <= Math.max(0.08, 0.04 * refPo);
+
+        cellOk[r] = [wnOk, tsOk, poOk];
+        if (wnOk) passedCount++;
+        else messages.push(`Row ${r + 1} (ωₙ): expected ${refWn}, got ${Number(stuWn).toPrecision(4)}.`);
+
+        if (tsOk) passedCount++;
+        else {
+          let hint = '';
+          if (!tsPolyHint) {
+            hint = ' — Verify pc = [1, 1.75*wn, 2.15*wn^2, wn^3] and stepinfo(T).SettlingTime.';
+            tsPolyHint = true;
+          }
+          messages.push(`Row ${r + 1} (ωₙ = ${refWn}, Settling Time): got ${Number(stuTs).toPrecision(4)} s${hint}`);
+        }
+
+        if (poOk) passedCount++;
+        else {
+          let hint = '';
+          if (!poFracHint && Math.abs(stuPo - refPo / 100) < 0.005) {
+            hint = ' — stepinfo(T).Overshoot is already in percent (%); do not divide by 100.';
+            poFracHint = true;
+          }
+          messages.push(`Row ${r + 1} (ωₙ = ${refWn}, Percent Overshoot): got ${Number(stuPo).toPrecision(4)}%${hint}`);
+        }
+      }
+
+      const passed = (passedCount === 15);
+      appState.part1.upload = {
+        fileName,
+        matrix: mat,
+        cellOk,
+        passedCount,
+        messages,
+        passed
+      };
+      appState.status[1] = passed ? 'passed' : 'try_again';
+
+      updateCompletionTimestamp();
+      renderSidebar();
+      renderMain();
+    }
+
+    // =========================================================================
+    // K MATRIX CSV PARSING & PART 2 VALIDATION (TASK 3d)
     // =========================================================================
     function parseKMatrixCSV(text) {
       const rows = parseNumericCSV(text);
@@ -499,25 +674,25 @@
       return { K };
     }
 
-    function handlePart1KUpload(fileName, text) {
+    function handlePart2KUpload(fileName, text) {
       const parsed = parseKMatrixCSV(text);
-      appState.part1.kFileName = fileName;
-      appState.part1.feedback = null;
+      appState.part2.kFileName = fileName;
+      appState.part2.feedback = null;
       if (parsed.error) {
-        appState.part1.K = null;
-        appState.part1.kError = parsed.error;
+        appState.part2.K = null;
+        appState.part2.kError = parsed.error;
       } else {
-        appState.part1.K = parsed.K;
-        appState.part1.kError = '';
+        appState.part2.K = parsed.K;
+        appState.part2.kError = '';
       }
       renderMain();
     }
 
-    function handlePart4KUpload(idx, fileName, text) {
+    function handlePart5KUpload(idx, fileName, text) {
       const parsed = parseKMatrixCSV(text);
-      const d = appState.part4.designs[idx];
+      const d = appState.part5.designs[idx];
       d.kFileName = fileName;
-      appState.part4.feedback = null;
+      appState.part5.feedback = null;
       if (parsed.error) {
         d.K = null;
         d.kError = parsed.error;
@@ -552,9 +727,9 @@
       `;
     }
 
-    function validatePart1() {
-      const wn = parseFloat(appState.part1.wn);
-      const K = appState.part1.K;
+    function validatePart2() {
+      const wn = parseFloat(appState.part2.wn);
+      const K = appState.part2.K;
       const messages = [];
 
       if (isNaN(wn) || wn <= 0 || wn > 50) {
@@ -565,8 +740,8 @@
       }
 
       if (messages.length > 0) {
-        appState.part1.feedback = { passed: false, messages };
-        appState.status[1] = 'try_again';
+        appState.part2.feedback = { passed: false, messages };
+        appState.status[2] = 'try_again';
         updateCompletionTimestamp();
         renderSidebar();
         renderMain();
@@ -585,30 +760,29 @@
           );
           messages.push('Tip: Verify A and B at (xₜ, yₜ) = (10, 20), V* = 1.5 m/s, and ensure ωₙ matches the pc polynomial used in place(A, B, roots(pc)).');
         }
-        appState.part1.feedback = { passed: false, messages };
-        appState.status[1] = 'try_again';
+        appState.part2.feedback = { passed: false, messages };
+        appState.status[2] = 'try_again';
         updateCompletionTimestamp();
         renderSidebar();
         renderMain();
         return;
       }
 
-      // Compute reference closed-loop simulation using student's verified K
       const refSim = runClosedLoopSim(K, check.ps.r, check.ps.L);
-      appState.part1.verified = { wn, K, ps: check.ps, refSim };
-      appState.part1.feedback = {
+      appState.part2.verified = { wn, K, ps: check.ps, refSim };
+      appState.part2.feedback = {
         passed: true,
         maxRelErrPct: check.maxRelErr * 100,
         messages: []
       };
-      appState.status[1] = 'passed';
+      appState.status[2] = 'passed';
 
-      // If Part 1 changed after Part 2/3 were done, reset Part 2/3 so they match the new K
-      appState.part2.upload = null;
-      appState.status[2] = 'pending';
-      appState.part3.verified = null;
-      appState.part3.feedback = null;
+      // Reset downstream Parts 3 & 4 if Part 2 changed
+      appState.part3.upload = null;
       appState.status[3] = 'pending';
+      appState.part4.verified = null;
+      appState.part4.feedback = null;
+      appState.status[4] = 'pending';
 
       updateCompletionTimestamp();
       renderSidebar();
@@ -616,36 +790,16 @@
     }
 
     // =========================================================================
-    // PART 2 VALIDATION (TASK 4e CSV)
+    // PART 3 VALIDATION (TASK 4e CLOSED-LOOP CSV)
     // =========================================================================
-    function parseNumericCSV(text) {
-      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-      const rows = [];
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const parts = line.includes(',') ? line.split(',') : line.split(/[\s;]+/);
-        if (rows.length === 0 && parts.some(p => isNaN(Number(p.trim())) && p.trim().toLowerCase() !== 'nan')) {
-          continue;
-        }
-        const nums = parts.map(p => {
-          const s = p.trim();
-          if (s === '' || s.toLowerCase() === 'nan') return NaN;
-          return Number(s);
-        });
-        if (nums.length > 0) rows.push(nums);
-      }
-      return rows;
-    }
-
-    function evaluatePart2CSV(fileName, text) {
+    function evaluatePart3CSV(fileName, text) {
       const rows = parseNumericCSV(text);
       if (rows.length === 0) {
-        appState.part2.upload = {
+        appState.part3.upload = {
           fileName, data: null, metrics: null, passed: false,
           messages: ['No numeric data rows found. Make sure your file is a valid CSV exported from MATLAB.']
         };
-        appState.status[2] = 'try_again';
+        appState.status[3] = 'try_again';
         updateCompletionTimestamp();
         renderSidebar();
         renderMain();
@@ -654,11 +808,11 @@
 
       const numCols = rows[0].length;
       if (numCols !== 4 && numCols !== 5) {
-        appState.part2.upload = {
+        appState.part3.upload = {
           fileName, data: null, metrics: null, passed: false,
           messages: [`Expected 5 columns [time, x, y, w_right, w_left] (or 4 columns [x, y, w_right, w_left]), but detected ${numCols} columns.`]
         };
-        appState.status[2] = 'try_again';
+        appState.status[3] = 'try_again';
         updateCompletionTimestamp();
         renderSidebar();
         renderMain();
@@ -683,7 +837,7 @@
         }
       }
 
-      const ref = appState.part1.verified.refSim;
+      const ref = appState.part2.verified.refSim;
       const messages = [];
 
       const countOk = (N === LAB4.Nsim);
@@ -734,7 +888,7 @@
       if (hasPosNaN) {
         messages.push('Position columns (x, y) contain NaN values.');
       } else if (!posOk && icOk) {
-        messages.push(`Closed-loop (x, y) trajectory deviates from reference simulation for your Part 1 gain K (max error: ${maxPosErr.toFixed(3)} m, tolerance: ${posTol} m). Check that u_dev = -K * z_dev and z0 = [0.5; -1.0; yaw_op - 0.3].`);
+        messages.push(`Closed-loop (x, y) trajectory deviates from reference simulation for your Part 2 gain K (max error: ${maxPosErr.toFixed(3)} m, tolerance: ${posTol} m). Check that u_dev = -K * z_dev and z0 = [0.5; -1.0; yaw_op - 0.3].`);
       }
 
       if (hasWNaN) {
@@ -747,19 +901,19 @@
       const finalDistToOp = Math.hypot(x[N - 1] - LAB4.xw, y[N - 1] - LAB4.yw);
       const passed = countOk && posOk && wROk && wLOk;
 
-      appState.part2.upload = {
+      appState.part3.upload = {
         fileName,
         data: { N, t, x, y, wR, wL },
         metrics: { N, countOk, maxPosErr, posOk, maxWRErr, wROk, maxWLErr, wLOk, finalDistToOp },
         messages,
         passed
       };
-      appState.status[2] = passed ? 'passed' : 'try_again';
+      appState.status[3] = passed ? 'passed' : 'try_again';
 
       if (!passed) {
-        appState.part3.verified = null;
-        appState.part3.feedback = null;
-        appState.status[3] = 'pending';
+        appState.part4.verified = null;
+        appState.part4.feedback = null;
+        appState.status[4] = 'pending';
       }
 
       updateCompletionTimestamp();
@@ -768,16 +922,15 @@
     }
 
     // =========================================================================
-    // PART 3 VALIDATION (TASK 5h DESIGN METRIC)
+    // PART 4 VALIDATION (TASK 5h DESIGN METRIC)
     // =========================================================================
-    function validatePart3() {
-      const stuErr = parseFloat(appState.part3.inputs.J_err);
-      const stuIn = parseFloat(appState.part3.inputs.J_in);
-      const stuJ = parseFloat(appState.part3.inputs.J);
+    function validatePart4() {
+      const stuErr = parseFloat(appState.part4.inputs.J_err);
+      const stuIn = parseFloat(appState.part4.inputs.J_in);
+      const stuJ = parseFloat(appState.part4.inputs.J);
 
-      const stuData = appState.part2.upload.data;
-      const ps = appState.part1.verified.ps;
-      // Compute exact metrics from student's verified CSV (try both r values and take best match)
+      const stuData = appState.part3.upload.data;
+      const ps = appState.part2.verified.ps;
       const mPrimary = computeDesignMetrics(stuData.t, stuData.x, stuData.y, stuData.wR, stuData.wL, ps.r);
       const altPs = LAB4.paramSets.find(p => p.name !== ps.name);
       const mAlt = computeDesignMetrics(stuData.t, stuData.x, stuData.y, stuData.wR, stuData.wL, altPs.r);
@@ -830,10 +983,10 @@
       }
 
       const passed = errOk && inOk && jOk;
-      appState.part3.feedback = { passed, fields: { J_err: errOk, J_in: inOk, J: jOk }, messages };
-      appState.status[3] = passed ? 'passed' : 'try_again';
+      appState.part4.feedback = { passed, fields: { J_err: errOk, J_in: inOk, J: jOk }, messages };
+      appState.status[4] = passed ? 'passed' : 'try_again';
       if (passed) {
-        appState.part3.verified = { J_err: stuErr, J_in: stuIn, J: stuJ };
+        appState.part4.verified = { J_err: stuErr, J_in: stuIn, J: stuJ };
       }
 
       updateCompletionTimestamp();
@@ -842,17 +995,17 @@
     }
 
     // =========================================================================
-    // PART 4 VALIDATION (TASK 6c — 2 ADDITIONAL wn DESIGNS)
+    // PART 5 VALIDATION (TASK 6c — 2 ADDITIONAL wn DESIGNS)
     // =========================================================================
-    function validatePart4() {
-      const wn0 = appState.part1.verified.wn;
+    function validatePart5() {
+      const wn0 = appState.part2.verified.wn;
       const results = [];
       const messages = [];
       let allOk = true;
 
       const parsedWns = [];
       for (let idx = 0; idx < 2; idx++) {
-        const d = appState.part4.designs[idx];
+        const d = appState.part5.designs[idx];
         const lbl = idx === 0 ? 'Design A' : 'Design B';
         const wn = parseFloat(d.wn);
         const K = d.K;
@@ -866,7 +1019,7 @@
           messages.push(`${lbl}: Enter a valid positive ωₙ.`);
         } else if (Math.abs(wn - wn0) / Math.max(0.1, wn0) < 0.05) {
           wnOk = false;
-          messages.push(`${lbl}: Choose a new ωₙ distinct from your Part 1 initial design (ωₙ = ${wn0}).`);
+          messages.push(`${lbl}: Choose a new ωₙ distinct from your Part 2 initial design (ωₙ = ${wn0}).`);
         }
 
         if (!K) {
@@ -883,7 +1036,7 @@
             } else {
               jOk = isCloseVal(stuJ, sim.J, 0.035, 0.025) || isCloseVal(stuJ, sim.J_Nm1, 0.035, 0.025);
               if (!jOk) {
-                messages.push(`${lbl}: Submitted design metric J does not match the closed-loop simulation for your K (check z0 = [0.5; -1; yaw_op - 0.3] and dsgn formula).`);
+                messages.push(`${lbl}: Submitted design metric J does not match the closed-loop simulation for your K (check z0 = [0.5; -1; yaw_op - 0.3] and metric formula).`);
               }
             }
           }
@@ -901,10 +1054,10 @@
         results[1].wnOk = false;
       }
 
-      appState.part4.feedback = { passed: allOk, results, messages };
-      appState.status[4] = allOk ? 'passed' : 'try_again';
+      appState.part5.feedback = { passed: allOk, results, messages };
+      appState.status[5] = allOk ? 'passed' : 'try_again';
       if (allOk) {
-        appState.part4.verified = results.map(r => ({ wn: r.wn, J: r.stuJ }));
+        appState.part5.verified = results.map(r => ({ wn: r.wn, J: r.stuJ }));
       }
 
       updateCompletionTimestamp();
@@ -951,11 +1104,11 @@
     }
 
     function isTabLocked(tabId) {
-      if (tabId === 1) return false;
-      if (tabId === 2) return appState.status[1] !== 'passed';
+      if (tabId === 1 || tabId === 2) return false;
       if (tabId === 3) return appState.status[2] !== 'passed';
       if (tabId === 4) return appState.status[3] !== 'passed';
-      if (tabId === 5) return !allPartsPassed();
+      if (tabId === 5) return appState.status[4] !== 'passed';
+      if (tabId === 6) return !allPartsPassed();
       return false;
     }
 
@@ -968,14 +1121,14 @@
 
     function renderSidebar() {
       const passedCount = countPassed();
-      document.getElementById('progressText').textContent = `${passedCount} / 4 Passed`;
-      document.getElementById('progressBar').style.width = `${(passedCount / 4) * 100}%`;
+      document.getElementById('progressText').textContent = `${passedCount} / 5 Passed`;
+      document.getElementById('progressBar').style.width = `${(passedCount / 5) * 100}%`;
 
       const nav = document.getElementById('taskNav');
       nav.innerHTML = TABS_META.map(t => {
         const isActive = appState.activeTab === t.id;
         const locked = isTabLocked(t.id);
-        const isCert = t.id === 5;
+        const isCert = t.id === 6;
 
         let badge = '';
         if (isCert) {
@@ -1022,20 +1175,26 @@
       switch (appState.activeTab) {
         case 1:
           container.innerHTML = renderPart1();
-          bindDropzone('dropzoneP1K', 'csvInputP1K', handlePart1KUpload);
+          bindDropzone('dropzoneP1', 'csvInputP1', evaluatePart1CSV);
           break;
         case 2:
           container.innerHTML = renderPart2();
-          bindDropzone('dropzoneP2', 'csvInputP2', evaluatePart2CSV);
-          if (appState.part2.upload?.data) drawPart2Plots();
+          bindDropzone('dropzoneP2K', 'csvInputP2K', handlePart2KUpload);
           break;
-        case 3: container.innerHTML = renderPart3(); break;
+        case 3:
+          container.innerHTML = renderPart3();
+          bindDropzone('dropzoneP3', 'csvInputP3', evaluatePart3CSV);
+          if (appState.part3.upload?.data) drawPart3Plots();
+          break;
         case 4:
           container.innerHTML = renderPart4();
-          bindDropzone('dropzoneP4K0', 'csvInputP4K0', (f, t) => handlePart4KUpload(0, f, t));
-          bindDropzone('dropzoneP4K1', 'csvInputP4K1', (f, t) => handlePart4KUpload(1, f, t));
           break;
         case 5:
+          container.innerHTML = renderPart5();
+          bindDropzone('dropzoneP5K0', 'csvInputP5K0', (f, t) => handlePart5KUpload(0, f, t));
+          bindDropzone('dropzoneP5K1', 'csvInputP5K1', (f, t) => handlePart5KUpload(1, f, t));
+          break;
+        case 6:
           container.innerHTML = renderCertificateTab();
           renderCertificateCanvas();
           break;
@@ -1043,11 +1202,147 @@
     }
 
     // =========================================================================
-    // PART 1 VIEW: REGULATOR GAIN MATRIX K (TASK 3d)
+    // PART 1 VIEW: TASK 1(d) ITAE TRANSIENT RESPONSE TABLE (5×3 CSV)
     // =========================================================================
     function renderPart1() {
-      const p1 = appState.part1;
-      const fb = p1.feedback;
+      const up = appState.part1.upload;
+      const matlabCmd = `writetable(ITAE_table, 'lab4_task1.csv')`;
+
+      let tableRowsHTML = '';
+      for (let r = 0; r < 5; r++) {
+        const wnVal = LAB4.task1Wns[r];
+        let cellsHTML = '';
+        for (let c = 0; c < 3; c++) {
+          let cellText = c === 0 ? String(wnVal) : '—';
+          let cellCls = c === 0 ? 'bg-slate-50/70 text-navy-900 font-semibold' : 'bg-white text-slate-400';
+          if (up && up.matrix) {
+            const v = up.matrix[r][c];
+            cellText = c === 0 ? String(Number(v)) : Number(v).toPrecision(4);
+            cellCls = up.cellOk[r][c]
+              ? 'bg-emerald-50 text-emerald-900 font-semibold'
+              : 'bg-red-50 text-red-900 font-semibold';
+          }
+          cellsHTML += `<td class="px-4 py-2.5 text-center font-mono text-sm border border-slate-300 ${cellCls}">${cellText}</td>`;
+        }
+        tableRowsHTML += `<tr>${cellsHTML}</tr>`;
+      }
+
+      let fbHTML = '';
+      if (up) {
+        fbHTML = up.passed
+          ? `
+            <div class="mt-5 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h4 class="font-bold text-sm">Part 1 Verified — ITAE Transient Table Passed (15 / 15 Entries)!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">File: <span class="font-mono font-semibold">${escapeHtml(up.fileName)}</span></p>
+                </div>
+              </div>
+              <button type="button" onclick="selectTab(2)"
+                class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
+                Proceed to Part 2 →
+              </button>
+            </div>
+          `
+          : `
+            <div class="mt-5 p-4 rounded-xl bg-red-50 border border-red-300 text-red-900">
+              <div class="flex items-center gap-2 font-bold text-sm mb-1.5">
+                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Verification Failed (${escapeHtml(up.fileName)}${up.matrix ? ` • ${up.passedCount}/15 correct` : ''}) — Fix &amp; Re-Upload
+              </div>
+              <ul class="list-disc list-inside text-xs space-y-1 text-red-800 max-h-48 overflow-y-auto">
+                ${up.messages.map(m => `<li>${escapeHtml(m)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+      }
+
+      return `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 1 of 5 • Task 1(d) Closed-Loop Analysis</span>
+            <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify 3rd-Order ITAE Transient Response Table</h2>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
+            ωₙ = [1, 2, 5, 10, 25] rad/s
+          </div>
+        </div>
+
+        <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          Export your Task 1(d) MATLAB table containing <span class="math-var text-sm text-navy-900 font-semibold">ωₙ</span>, <strong>Settling Time (s)</strong>, and <strong>Percent Overshoot (%)</strong> for all five natural frequencies as a <strong>5×3 CSV</strong> file and upload it below.
+        </div>
+
+        <div class="mt-5 p-4 rounded-xl bg-navy-950 text-slate-100 border border-navy-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-500">Step 1: Export Your Task 1(d) Table from MATLAB</span>
+            <button type="button" onclick="copyMATLABCommand(\`${matlabCmd}\`)"
+              class="px-2.5 py-1 text-xs font-semibold rounded bg-navy-800 hover:bg-navy-700 text-white border border-slate-600 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-gold-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy MATLAB Command
+            </button>
+          </div>
+          <pre class="text-xs sm:text-sm font-mono text-emerald-300 overflow-x-auto py-1"><code>${matlabCmd}</code></pre>
+          <p class="text-[11px] text-slate-300 mt-2">
+            Replace <span class="font-mono text-slate-200">ITAE_table</span> with your 5×3 MATLAB <span class="font-mono">table</span> variable (or use <span class="font-mono text-emerald-300">writematrix([wns(:), TS(:), PO(:)], 'lab4_task1.csv')</span>). Header rows are automatically skipped.
+          </p>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Step 2: Upload lab4_task1.csv</label>
+          <div id="dropzoneP1"
+            class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
+            <input id="csvInputP1" type="file" accept=".csv,.txt" class="hidden" />
+            <div class="w-11 h-11 rounded-full bg-navy-900/10 text-navy-900 mx-auto flex items-center justify-center mb-2.5">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-navy-900">
+              Drag &amp; drop <span class="font-mono">lab4_task1.csv</span> here, or <span class="text-gold-600 underline">browse</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-1">Accepts MATLAB CSV files (5 rows × 3 columns, optional header row)</p>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            ${up && up.matrix ? 'Uploaded 5×3 ITAE Transient Table (Per-Cell Verification)' : 'Expected Table Structure (5×3 Data)'}
+          </h3>
+          <div class="overflow-x-auto rounded-lg border border-slate-300">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="bg-navy-900 text-white">
+                  <th class="px-4 py-2 text-center text-sm font-semibold border border-navy-800"><span class="math-var text-base">ωₙ</span> (rad/s)</th>
+                  <th class="px-4 py-2 text-center text-sm font-semibold border border-navy-800">Settling Time (s)</th>
+                  <th class="px-4 py-2 text-center text-sm font-semibold border border-navy-800">Percent Overshoot (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${tableRowsHTML}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${fbHTML}
+      `;
+    }
+
+    // =========================================================================
+    // PART 2 VIEW: REGULATOR GAIN MATRIX K (TASK 3d)
+    // =========================================================================
+    function renderPart2() {
+      const p2 = appState.part2;
+      const fb = p2.feedback;
       const matlabCmd = `writematrix(K_gain, 'lab4_K.csv')`;
 
       const previewCls = !fb
@@ -1068,13 +1363,13 @@
                   </svg>
                 </div>
                 <div>
-                  <h4 class="font-bold text-sm">Part 1 Verified — Closed-Loop Eigenvalues Match ITAE Roots!</h4>
-                  <p class="text-xs text-emerald-800 mt-0.5">Your gain matrix <strong>K</strong> places the poles of <span class="math-var">A − BK</span> for <span class="math-var">ωₙ = ${p1.verified.wn}</span> rad/s (max poly coeff error: ${fb.maxRelErrPct.toFixed(2)}%).</p>
+                  <h4 class="font-bold text-sm">Part 2 Verified — Closed-Loop Eigenvalues Match ITAE Roots!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">Your gain matrix <strong>K</strong> places the poles of <span class="math-var">A − BK</span> for <span class="math-var">ωₙ = ${p2.verified.wn}</span> rad/s (max poly coeff error: ${fb.maxRelErrPct.toFixed(2)}%).</p>
                 </div>
               </div>
-              <button type="button" onclick="selectTab(2)"
+              <button type="button" onclick="selectTab(3)"
                 class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
-                Proceed to Part 2 →
+                Proceed to Part 3 →
               </button>
             </div>
           `
@@ -1096,7 +1391,7 @@
       return `
         <div class="flex items-center justify-between border-b border-slate-200 pb-4">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 1 of 4 • Task 3(d) Pole Placement</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 2 of 5 • Task 3(d) Pole Placement</span>
             <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify Initial State Feedback Regulator Gain (K)</h2>
           </div>
         </div>
@@ -1107,9 +1402,9 @@
 
         <div class="mt-5 flex items-center gap-3">
           <label class="text-sm font-semibold text-navy-900">Step 1 — Chosen <span class="math-var text-base">ωₙ</span> (rad/s):</label>
-          <input type="number" step="any" value="${p1.wn}"
-            oninput="appState.part1.wn = this.value"
-            placeholder="e.g., 0.766"
+          <input type="number" step="any" value="${p2.wn}"
+            oninput="appState.part2.wn = this.value"
+            placeholder="e.g., 1.0"
             class="w-36 px-3 py-1.5 font-mono text-sm rounded-lg border border-slate-300 bg-white focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20 outline-none" />
         </div>
 
@@ -1130,24 +1425,24 @@
 
         <div class="mt-5">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Step 3: Upload lab4_K.csv</label>
-          <div id="dropzoneP1K"
+          <div id="dropzoneP2K"
             class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-5 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
-            <input id="csvInputP1K" type="file" accept=".csv,.txt" class="hidden" />
+            <input id="csvInputP2K" type="file" accept=".csv,.txt" class="hidden" />
             <p class="text-sm font-semibold text-navy-900">
               Drag &amp; drop <span class="font-mono">lab4_K.csv</span> here, or <span class="text-gold-600 underline">browse</span>
             </p>
             <p class="text-xs text-slate-500 mt-1">
-              ${p1.kFileName ? `Loaded file: <span class="font-mono font-semibold text-navy-900">${escapeHtml(p1.kFileName)}</span>` : 'Accepts 2 rows × 3 columns MATLAB CSV'}
+              ${p2.kFileName ? `Loaded file: <span class="font-mono font-semibold text-navy-900">${escapeHtml(p2.kFileName)}</span>` : 'Accepts 2 rows × 3 columns MATLAB CSV'}
             </p>
           </div>
-          ${p1.kError ? `<p class="mt-2 text-xs font-semibold text-red-600">${escapeHtml(p1.kError)}</p>` : ''}
-          ${p1.K ? `<div class="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200 inline-block">${renderKPreview(p1.K, previewCls)}</div>` : ''}
+          ${p2.kError ? `<p class="mt-2 text-xs font-semibold text-red-600">${escapeHtml(p2.kError)}</p>` : ''}
+          ${p2.K ? `<div class="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200 inline-block">${renderKPreview(p2.K, previewCls)}</div>` : ''}
         </div>
 
         <div class="mt-6">
-          <button type="button" onclick="validatePart1()"
+          <button type="button" onclick="validatePart2()"
             class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
-            Submit &amp; Verify Part 1
+            Submit &amp; Verify Part 2
           </button>
         </div>
 
@@ -1156,11 +1451,11 @@
     }
 
     // =========================================================================
-    // PART 2 VIEW: CLOSED-LOOP SIMULATION CSV (TASK 4e)
+    // PART 3 VIEW: CLOSED-LOOP SIMULATION CSV (TASK 4e)
     // =========================================================================
-    function renderPart2() {
-      const up = appState.part2.upload;
-      const wn = appState.part1.verified.wn;
+    function renderPart3() {
+      const up = appState.part3.upload;
+      const wn = appState.part2.verified.wn;
       const matlabCmd = `writematrix([time_vec(:), x_cl(:), y_cl(:), w_right(:), w_left(:)], 'lab4_task4.csv')`;
 
       let resultsHTML = '';
@@ -1175,13 +1470,13 @@
                   </svg>
                 </div>
                 <div>
-                  <h4 class="font-bold text-sm">Part 2 Verified — Closed-Loop Simulation Matches Your Gain K!</h4>
-                  <p class="text-xs text-emerald-800 mt-0.5">File: <span class="font-mono font-semibold">${escapeHtml(up.fileName)}</span> • Part 3 (Design Metric) is now unlocked.</p>
+                  <h4 class="font-bold text-sm">Part 3 Verified — Closed-Loop Simulation Matches Your Gain K!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">File: <span class="font-mono font-semibold">${escapeHtml(up.fileName)}</span> • Part 4 (Design Metric) is now unlocked.</p>
                 </div>
               </div>
-              <button type="button" onclick="selectTab(3)"
+              <button type="button" onclick="selectTab(4)"
                 class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
-                Proceed to Part 3 →
+                Proceed to Part 4 →
               </button>
             </div>
           `
@@ -1234,7 +1529,7 @@
                   </div>
                 </div>
                 <div class="w-full h-64 relative">
-                  <canvas id="p2XYCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
+                  <canvas id="p3XYCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
                 </div>
               </div>
 
@@ -1247,7 +1542,7 @@
                   </div>
                 </div>
                 <div class="w-full h-64 relative">
-                  <canvas id="p2WheelCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
+                  <canvas id="p3WheelCanvas" class="w-full h-full block rounded bg-white border border-slate-200"></canvas>
                 </div>
               </div>
             </div>
@@ -1260,11 +1555,11 @@
       return `
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 2 of 4 • Task 4(e) Closed-Loop Simulation</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 3 of 5 • Task 4(e) Closed-Loop Simulation</span>
             <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify Nonlinear Closed-Loop Response</h2>
           </div>
           <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
-            Using Part 1 Gain (ωₙ = ${wn} rad/s)
+            Using Part 2 Gain (ωₙ = ${wn} rad/s)
           </div>
         </div>
 
@@ -1290,9 +1585,9 @@
 
         <div class="mt-5">
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Step 2: Upload lab4_task4.csv</label>
-          <div id="dropzoneP2"
+          <div id="dropzoneP3"
             class="border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-6 text-center cursor-pointer transition bg-slate-50 hover:bg-slate-100/80">
-            <input id="csvInputP2" type="file" accept=".csv,.txt" class="hidden" />
+            <input id="csvInputP3" type="file" accept=".csv,.txt" class="hidden" />
             <div class="w-11 h-11 rounded-full bg-navy-900/10 text-navy-900 mx-auto flex items-center justify-center mb-2.5">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -1310,12 +1605,12 @@
     }
 
     // =========================================================================
-    // PART 3 VIEW: DESIGN METRIC (TASK 5h)
+    // PART 4 VIEW: DESIGN METRIC (TASK 5h)
     // =========================================================================
-    function renderPart3() {
-      const p3 = appState.part3;
-      const fb = p3.feedback;
-      const wn = appState.part1.verified.wn;
+    function renderPart4() {
+      const p4 = appState.part4;
+      const fb = p4.feedback;
+      const wn = appState.part2.verified.wn;
 
       const fieldCls = (key) => {
         if (!fb) return 'border-slate-300 bg-white focus:border-navy-700 text-navy-900';
@@ -1336,13 +1631,13 @@
                   </svg>
                 </div>
                 <div>
-                  <h4 class="font-bold text-sm">Part 3 Verified — Design Metric Calculation Confirmed!</h4>
-                  <p class="text-xs text-emerald-800 mt-0.5">All three metrics match your verified Task 4 simulation. Part 4 is now unlocked.</p>
+                  <h4 class="font-bold text-sm">Part 4 Verified — Design Metric Calculation Confirmed!</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">All three metrics match your verified Task 4 simulation. Part 5 is now unlocked.</p>
                 </div>
               </div>
-              <button type="button" onclick="selectTab(4)"
+              <button type="button" onclick="selectTab(5)"
                 class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
-                Proceed to Part 4 →
+                Proceed to Part 5 →
               </button>
             </div>
           `
@@ -1364,7 +1659,7 @@
       return `
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 3 of 4 • Task 5(h) Performance Quantification</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 4 of 5 • Task 5(h) Performance Quantification</span>
             <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify Regulator Design Metric (J)</h2>
           </div>
           <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
@@ -1380,8 +1675,8 @@
           <div class="p-4 rounded-xl border border-slate-200 bg-white">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Error Metric</label>
             <div class="math-var text-sm font-semibold text-navy-900 mb-2">J<sub>error</sub> (m²)</div>
-            <input type="number" step="any" value="${p3.inputs.J_err}"
-              oninput="appState.part3.inputs.J_err = this.value"
+            <input type="number" step="any" value="${p4.inputs.J_err}"
+              oninput="appState.part4.inputs.J_err = this.value"
               placeholder="?"
               class="w-full px-3 py-2 font-mono text-sm rounded-lg border outline-none transition ${fieldCls('J_err')}" />
           </div>
@@ -1389,8 +1684,8 @@
           <div class="p-4 rounded-xl border border-slate-200 bg-white">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Input Usage Metric</label>
             <div class="math-var text-sm font-semibold text-navy-900 mb-2">J<sub>input</sub> (m²/s²)</div>
-            <input type="number" step="any" value="${p3.inputs.J_in}"
-              oninput="appState.part3.inputs.J_in = this.value"
+            <input type="number" step="any" value="${p4.inputs.J_in}"
+              oninput="appState.part4.inputs.J_in = this.value"
               placeholder="?"
               class="w-full px-3 py-2 font-mono text-sm rounded-lg border outline-none transition ${fieldCls('J_in')}" />
           </div>
@@ -1398,17 +1693,17 @@
           <div class="p-4 rounded-xl border border-slate-200 bg-white">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Overall Design Metric</label>
             <div class="math-var text-sm font-semibold text-navy-900 mb-2">J (m)</div>
-            <input type="number" step="any" value="${p3.inputs.J}"
-              oninput="appState.part3.inputs.J = this.value"
+            <input type="number" step="any" value="${p4.inputs.J}"
+              oninput="appState.part4.inputs.J = this.value"
               placeholder="?"
               class="w-full px-3 py-2 font-mono text-sm rounded-lg border outline-none transition ${fieldCls('J')}" />
           </div>
         </div>
 
         <div class="mt-6">
-          <button type="button" onclick="validatePart3()"
+          <button type="button" onclick="validatePart4()"
             class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
-            Submit &amp; Verify Part 3
+            Submit &amp; Verify Part 4
           </button>
         </div>
 
@@ -1417,15 +1712,15 @@
     }
 
     // =========================================================================
-    // PART 4 VIEW: ADDITIONAL wn DESIGNS (TASK 6c)
+    // PART 5 VIEW: ADDITIONAL wn DESIGNS (TASK 6c)
     // =========================================================================
-    function renderPart4() {
-      const p4 = appState.part4;
-      const fb = p4.feedback;
-      const wn0 = appState.part1.verified.wn;
+    function renderPart5() {
+      const p5 = appState.part5;
+      const fb = p5.feedback;
+      const wn0 = appState.part2.verified.wn;
 
       const renderDesignCard = (idx) => {
-        const d = p4.designs[idx];
+        const d = p5.designs[idx];
         const res = fb?.results?.[idx];
         const tag = idx === 0 ? 'A' : 'B';
         const title = `Additional Design ${tag}`;
@@ -1446,14 +1741,14 @@
               <div class="flex items-center gap-2">
                 <label class="text-xs font-semibold text-navy-900"><span class="math-var text-sm">ωₙ</span> (rad/s):</label>
                 <input type="number" step="any" value="${d.wn}"
-                  oninput="appState.part4.designs[${idx}].wn = this.value"
+                  oninput="appState.part5.designs[${idx}].wn = this.value"
                   placeholder="?"
                   class="w-28 px-2.5 py-1.5 font-mono text-sm rounded-lg border outline-none transition ${clsFor(res?.wnOk)}" />
               </div>
               <div class="flex items-center gap-2">
                 <label class="text-xs font-semibold text-navy-900">Design Metric <span class="math-var text-sm">J</span> (m):</label>
                 <input type="number" step="any" value="${d.J}"
-                  oninput="appState.part4.designs[${idx}].J = this.value"
+                  oninput="appState.part5.designs[${idx}].J = this.value"
                   placeholder="?"
                   class="w-28 px-2.5 py-1.5 font-mono text-sm rounded-lg border outline-none transition ${clsFor(res?.jOk)}" />
               </div>
@@ -1467,9 +1762,9 @@
               </button>
             </div>
 
-            <div id="dropzoneP4K${idx}"
+            <div id="dropzoneP5K${idx}"
               class="mt-3 border-2 border-dashed border-slate-300 hover:border-navy-700 rounded-xl p-4 text-center cursor-pointer transition bg-white hover:bg-slate-100/80">
-              <input id="csvInputP4K${idx}" type="file" accept=".csv,.txt" class="hidden" />
+              <input id="csvInputP5K${idx}" type="file" accept=".csv,.txt" class="hidden" />
               <p class="text-xs sm:text-sm font-semibold text-navy-900">
                 Drag &amp; drop <span class="font-mono">${fileNameHint}</span> here, or <span class="text-gold-600 underline">browse</span>
               </p>
@@ -1495,13 +1790,13 @@
                   </svg>
                 </div>
                 <div>
-                  <h4 class="font-bold text-sm">Part 4 Verified — All 4 Lab #4 Checkpoints Passed!</h4>
-                  <p class="text-xs text-emerald-800 mt-0.5">Both additional regulator designs and design metrics are verified. Your Completion Certificate is ready.</p>
+                  <h4 class="font-bold text-sm">Part 5 Verified${allPartsPassed() ? ' — All 5 Lab #4 Checkpoints Passed!' : '!'}</h4>
+                  <p class="text-xs text-emerald-800 mt-0.5">${allPartsPassed() ? 'All checkpoints are verified. Your Completion Certificate is ready.' : 'Complete Part 1 (ITAE Transient Table) to unlock your Completion Certificate.'}</p>
                 </div>
               </div>
-              <button type="button" onclick="selectTab(5)"
+              <button type="button" onclick="selectTab(${allPartsPassed() ? 6 : 1})"
                 class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition shrink-0">
-                View Completion Certificate →
+                ${allPartsPassed() ? 'View Completion Certificate →' : 'Go to Part 1 →'}
               </button>
             </div>
           `
@@ -1523,7 +1818,7 @@
       return `
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-2">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 4 of 4 • Task 6(c) Multi-Design Comparison</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-gold-600">Part 5 of 5 • Task 6(c) Multi-Design Comparison</span>
             <h2 class="text-xl font-bold text-navy-900 mt-0.5">Verify Two Additional Regulator Designs</h2>
           </div>
           <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-mono text-navy-900">
@@ -1532,7 +1827,7 @@
         </div>
 
         <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
-          Enter two <strong>additional, distinct</strong> values of <span class="math-var text-sm text-navy-900">ωₙ</span> (different from your Part 1 value), upload their corresponding <span class="font-mono">2×3</span> gain matrix CSV files, and enter the resulting closed-loop design metrics <span class="math-var text-sm text-navy-900">J</span> (to 3 sig figs) for <span class="font-mono">z₀ = [0.5; -1.0; ψ* - 0.3]</span>.
+          Enter two <strong>additional, distinct</strong> values of <span class="math-var text-sm text-navy-900">ωₙ</span> (different from your Part 2 value), upload their corresponding <span class="font-mono">2×3</span> gain matrix CSV files, and enter the resulting closed-loop design metrics <span class="math-var text-sm text-navy-900">J</span> (to 3 sig figs) for <span class="font-mono">z₀ = [0.5; -1.0; ψ* - 0.3]</span>.
         </div>
 
         <div class="mt-5 grid grid-cols-1 gap-5">
@@ -1541,9 +1836,9 @@
         </div>
 
         <div class="mt-6">
-          <button type="button" onclick="validatePart4()"
+          <button type="button" onclick="validatePart5()"
             class="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm rounded-lg shadow transition">
-            Submit &amp; Verify Part 4
+            Submit &amp; Verify Part 5
           </button>
         </div>
 
@@ -1552,7 +1847,7 @@
     }
 
     // =========================================================================
-    // DROPZONE & CANVAS PLOTTING (PART 2)
+    // DROPZONE & CANVAS PLOTTING (PART 3)
     // =========================================================================
     function bindDropzone(dzId, inputId, handler) {
       const dz = document.getElementById(dzId);
@@ -1592,16 +1887,16 @@
       return { ctx, W: rect.width, H: rect.height };
     }
 
-    function drawPart2Plots() {
-      const up = appState.part2.upload;
-      const ref = appState.part1.verified?.refSim;
+    function drawPart3Plots() {
+      const up = appState.part3.upload;
+      const ref = appState.part2.verified?.refSim;
       if (!up?.data || !ref) return;
-      drawP2XY(ref, up.data, up.passed);
-      drawP2Wheels(ref, up.data);
+      drawP3XY(ref, up.data, up.passed);
+      drawP3Wheels(ref, up.data);
     }
 
-    function drawP2XY(ref, stu, passed) {
-      const canvas = document.getElementById('p2XYCanvas');
+    function drawP3XY(ref, stu, passed) {
+      const canvas = document.getElementById('p3XYCanvas');
       if (!canvas) return;
       const { ctx, W, H } = setupHiDPICanvas(canvas);
 
@@ -1646,7 +1941,6 @@
       ctx.fillText('Y (m)', 0, 0);
       ctx.restore();
 
-      // Operating trajectory
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1.8;
       ctx.setLineDash([6, 4]);
@@ -1659,7 +1953,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Student closed-loop trajectory
       ctx.strokeStyle = passed ? '#059669' : '#dc2626';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -1674,7 +1967,6 @@
       }
       ctx.stroke();
 
-      // Waypoint diamond
       const wx = sx(LAB4.xw), wy = sy(LAB4.yw);
       ctx.fillStyle = '#0f2537';
       ctx.beginPath();
@@ -1683,8 +1975,8 @@
       ctx.fill();
     }
 
-    function drawP2Wheels(ref, stu) {
-      const canvas = document.getElementById('p2WheelCanvas');
+    function drawP3Wheels(ref, stu) {
+      const canvas = document.getElementById('p3WheelCanvas');
       if (!canvas) return;
       const { ctx, W, H } = setupHiDPICanvas(canvas);
 
@@ -1770,7 +2062,7 @@
       return `
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 pb-4 gap-3">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">All 4 Parts Verified • Competency Passed</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">All 5 Parts Verified • Competency Passed</span>
             <h2 class="text-xl font-bold text-navy-900 mt-0.5">Competency Completion Certificate</h2>
           </div>
           <button type="button" onclick="downloadCertificate()" ${missingInfo ? 'disabled' : ''}
@@ -1789,7 +2081,7 @@
         ` : ''}
 
         <div class="mt-5 flex justify-center bg-slate-100 p-3 sm:p-5 rounded-xl border border-slate-200 overflow-x-auto">
-          <canvas id="certCanvas" width="900" height="580" class="w-full max-w-[900px] h-auto rounded-lg shadow-lg bg-white"></canvas>
+          <canvas id="certCanvas" width="900" height="640" class="w-full max-w-[900px] h-auto rounded-lg shadow-lg bg-white"></canvas>
         </div>
       `;
     }
@@ -1813,12 +2105,12 @@
       const name = document.getElementById('studentName').value.trim() || '— ENTER STUDENT NAME —';
       const sid = document.getElementById('studentId').value.trim() || '— ENTER ALPHA —';
       const ts = (appState.completedAt || new Date()).toLocaleString();
-      const v1 = appState.part1.verified;
-      const m2 = appState.part2.upload?.metrics;
-      const v3 = appState.part3.verified;
+      const v2 = appState.part2.verified;
+      const m3 = appState.part3.upload?.metrics;
       const v4 = appState.part4.verified;
+      const v5 = appState.part5.verified;
 
-      const hash = computeHash(`EW306-L4|${name}|${sid}|${ts}|${v1?.wn}|${v3?.J}|${v4?.[0]?.wn}|${v4?.[1]?.wn}`);
+      const hash = computeHash(`EW306-L4|${name}|${sid}|${ts}|ITAE15|${v2?.wn}|${v4?.J}|${v5?.[0]?.wn}|${v5?.[1]?.wn}`);
 
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
@@ -1870,29 +2162,33 @@
       // Summary Table
       ctx.fillStyle = '#0f2537';
       ctx.font = 'bold 13px Inter, sans-serif';
-      ctx.fillText('COMPETENCY VERIFICATION SUMMARY', 54, 250);
+      ctx.fillText('COMPETENCY VERIFICATION SUMMARY', 54, 248);
 
       const rows = [
         {
-          title: 'Part 1: Initial State Feedback Regulator Gain (Task 3d)',
-          detail: v1 ? `ωₙ = ${v1.wn} rad/s  |  ITAE Pole Placement Verified` : ''
+          title: 'Part 1: 3rd-Order ITAE Transient Response Table (Task 1d)',
+          detail: 'ωₙ = [1, 2, 5, 10, 25] rad/s  |  Settling Time & Overshoot (15 / 15 Verified)'
         },
         {
-          title: 'Part 2: Closed-Loop Nonlinear Simulation CSV (Task 4e)',
-          detail: m2 ? `N = ${m2.N}  |  Max Pos Err: ${m2.maxPosErr.toFixed(4)} m  |  Max ω Err: ${Math.max(m2.maxWRErr, m2.maxWLErr).toFixed(3)} rad/s` : ''
+          title: 'Part 2: Initial State Feedback Regulator Gain (Task 3d)',
+          detail: v2 ? `ωₙ = ${v2.wn} rad/s  |  ITAE Pole Placement Verified` : ''
         },
         {
-          title: 'Part 3: Regulator Performance Design Metric (Task 5h)',
-          detail: v3 ? `J_error = ${v3.J_err} m²  |  J_input = ${v3.J_in} m²/s²  |  J = ${v3.J} m` : ''
+          title: 'Part 3: Closed-Loop Nonlinear Simulation CSV (Task 4e)',
+          detail: m3 ? `N = ${m3.N}  |  Max Pos Err: ${m3.maxPosErr.toFixed(4)} m  |  Max ω Err: ${Math.max(m3.maxWRErr, m3.maxWLErr).toFixed(3)} rad/s` : ''
         },
         {
-          title: 'Part 4: Additional ωₙ Regulator Designs (Task 6c)',
-          detail: v4 ? `Design A: ωₙ = ${v4[0].wn} (J = ${v4[0].J})  |  Design B: ωₙ = ${v4[1].wn} (J = ${v4[1].J})` : ''
+          title: 'Part 4: Regulator Performance Design Metric (Task 5h)',
+          detail: v4 ? `J_error = ${v4.J_err} m²  |  J_input = ${v4.J_in} m²/s²  |  J = ${v4.J} m` : ''
+        },
+        {
+          title: 'Part 5: Additional ωₙ Regulator Designs (Task 6c)',
+          detail: v5 ? `Design A: ωₙ = ${v5[0].wn} (J = ${v5[0].J})  |  Design B: ωₙ = ${v5[1].wn} (J = ${v5[1].J})` : ''
         }
       ];
 
       rows.forEach((row, idx) => {
-        const y = 264 + idx * 62;
+        const y = 262 + idx * 62;
         ctx.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#ffffff';
         ctx.fillRect(54, y, W - 108, 54);
         ctx.strokeStyle = '#cbd5e1';
@@ -1916,12 +2212,12 @@
       // Footer
       ctx.fillStyle = '#64748b';
       ctx.font = '500 12px monospace';
-      ctx.fillText(`Verification Hash: EW306-L4-${hash}`, 54, 536);
+      ctx.fillText(`Verification Hash: EW306-L4-${hash}`, 54, 598);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#0f2537';
       ctx.font = 'bold 13px Inter, sans-serif';
-      ctx.fillText('STATUS: COMPETENCY VERIFIED', W - 54, 536);
+      ctx.fillText('STATUS: COMPETENCY VERIFIED', W - 54, 598);
     }
 
     function downloadCertificate() {
@@ -1941,15 +2237,15 @@
     // EVENT LISTENERS & BOOT
     // =========================================================================
     document.getElementById('studentName').addEventListener('input', () => {
-      if (appState.activeTab === 5) renderMain();
+      if (appState.activeTab === 6) renderMain();
     });
     document.getElementById('studentId').addEventListener('input', () => {
-      if (appState.activeTab === 5) renderMain();
+      if (appState.activeTab === 6) renderMain();
     });
 
     const modal = document.getElementById('confirmModal');
     document.getElementById('resetBtn').addEventListener('click', () => {
-      const hasProgress = Object.values(appState.status).some(s => s !== 'pending') || appState.part1.wn !== '';
+      const hasProgress = Object.values(appState.status).some(s => s !== 'pending') || appState.part2.wn !== '';
       if (hasProgress) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -1968,7 +2264,7 @@
     });
 
     window.addEventListener('resize', () => {
-      if (appState.activeTab === 2 && appState.part2.upload?.data) drawPart2Plots();
+      if (appState.activeTab === 3 && appState.part3.upload?.data) drawPart3Plots();
     });
 
     renderSidebar();
