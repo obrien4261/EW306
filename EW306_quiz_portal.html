@@ -1,0 +1,2566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EW306 Quiz Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter for UI, STIX Two Text for academic math typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy-primary: #00205B;
+      --navy-dark: #00163E;
+      --navy-mid: #0A2E6E;
+      --gold-accent: #C5B783;
+      --gold-bright: #D4AF37;
+      --page-bg: #F3F5F8;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--page-bg);
+    }
+
+    /* Academic Math Typography */
+    .math-font {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Times New Roman', serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .math-var {
+      font-family: 'STIX Two Text', 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .math-vec {
+      font-family: 'STIX Two Text', 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    /* Overdot (\dot{x}) and Overbar (\bar{x}) */
+    .math-dot {
+      position: relative;
+      display: inline-block;
+    }
+    .math-dot::before {
+      content: "\02D9";
+      position: absolute;
+      top: -0.45em;
+      left: 50%;
+      transform: translateX(-45%);
+      font-style: normal;
+      font-size: 1.05em;
+      line-height: 1;
+    }
+
+    .math-bar {
+      position: relative;
+      display: inline-block;
+      border-top: 1.3px solid currentColor;
+      line-height: 0.95;
+      padding-top: 0.04em;
+    }
+
+    /* Crisp CSS Matrix Brackets */
+    .matrix-wrap {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      position: relative;
+      padding: 0.3rem 0.6rem;
+      margin: 0 0.2rem;
+    }
+
+    .matrix-wrap::before,
+    .matrix-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0.45rem;
+      border-color: #1e293b;
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .matrix-wrap::before {
+      left: 0;
+      border-width: 1.8px 0 1.8px 1.8px;
+      border-top-left-radius: 2px;
+      border-bottom-left-radius: 2px;
+    }
+
+    .matrix-wrap::after {
+      right: 0;
+      border-width: 1.8px 1.8px 1.8px 0;
+      border-top-right-radius: 2px;
+      border-bottom-right-radius: 2px;
+    }
+
+    .matrix-grid {
+      display: inline-grid;
+      align-items: center;
+      justify-items: center;
+      gap: 0.45rem 1.15rem;
+    }
+
+    .matrix-input-grid {
+      display: inline-grid;
+      align-items: center;
+      justify-items: center;
+      gap: 0.45rem 0.55rem;
+      padding: 0.15rem 0.1rem;
+    }
+
+    .matrix-cell {
+      min-width: 1.5rem;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    /* Stacked Fraction Styling */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 0.9em;
+      line-height: 1.05;
+      margin: 0 0.1rem;
+    }
+
+    .frac-num {
+      padding: 0 0.22rem 0.08rem 0.22rem;
+      border-bottom: 1.25px solid currentColor;
+      text-align: center;
+    }
+
+    .frac-den {
+      padding: 0.08rem 0.22rem 0 0.22rem;
+      text-align: center;
+    }
+
+    .frac-sign {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.08rem;
+      vertical-align: middle;
+    }
+
+    /* Subtle scrollbar for tab bar */
+    .tab-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+    .tab-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 22, 62, 0.35);
+    }
+    .tab-scroll::-webkit-scrollbar-thumb {
+      background: rgba(197, 183, 131, 0.55);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Academic Header -->
+  <header class="bg-[#00205B] text-white shadow-md border-b-4 border-[#C5B783]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-4 space-y-4">
+      <!-- Row 1: Portal Title & Completed Quizzes Progress -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          EW306 Quiz Portal
+        </h1>
+        <div class="flex items-center gap-2 text-xs text-slate-100 bg-[#00163E]/90 border border-[#C5B783]/40 px-3 py-1.5 rounded-lg self-start sm:self-auto">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span id="overall-progress">Completed: 0 / 14 Quizzes &bull; Total: 0 / 0 pts</span>
+        </div>
+      </div>
+
+      <!-- Row 2: Student Name, Alpha & Submission Policy -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start pt-1 border-t border-white/10">
+        <div class="sm:col-span-5">
+          <label for="student-id-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-200 mb-1">
+            Student Name <span class="text-rose-400">*</span>
+          </label>
+          <input
+            type="text"
+            id="student-id-input"
+            placeholder="e.g., Roger Staubach"
+            autocomplete="off"
+            class="w-full rounded-lg border border-white/25 bg-[#0A2E6E]/80 px-3 py-2 text-sm text-white placeholder-slate-300/70 focus:outline-none focus:ring-2 focus:ring-[#C5B783] focus:border-[#C5B783] transition disabled:bg-[#00163E]/70 disabled:text-slate-300 disabled:cursor-not-allowed"
+          />
+          <p id="student-id-error" class="hidden text-xs text-rose-300 font-medium mt-1">
+            Please enter your name before submitting.
+          </p>
+        </div>
+
+        <div class="sm:col-span-3">
+          <label for="student-alpha-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-200 mb-1">
+            Alpha <span class="text-rose-400">*</span>
+          </label>
+          <input
+            type="text"
+            id="student-alpha-input"
+            placeholder="e.g., 281234"
+            autocomplete="off"
+            class="w-full rounded-lg border border-white/25 bg-[#0A2E6E]/80 px-3 py-2 text-sm text-white placeholder-slate-300/70 focus:outline-none focus:ring-2 focus:ring-[#C5B783] focus:border-[#C5B783] transition disabled:bg-[#00163E]/70 disabled:text-slate-300 disabled:cursor-not-allowed"
+          />
+          <p id="student-alpha-error" class="hidden text-xs text-rose-300 font-medium mt-1">
+            Please enter your Alpha before submitting.
+          </p>
+        </div>
+
+        <div class="sm:col-span-4 text-xs text-slate-200 bg-[#00163E]/80 border border-white/15 rounded-lg px-3.5 py-2 sm:mt-5">
+          <span class="font-semibold text-[#C5B783] block mb-0.5">Submission Policy</span>
+          Your numerical values are uniquely generated per quiz. Each quiz tab may be submitted <strong class="text-white">only once</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- Modular Multi-Quiz Tab Bar with Navigation Arrows -->
+    <div class="bg-[#00163E] border-t border-white/15">
+      <div class="max-w-5xl mx-auto px-2 sm:px-4 flex items-center gap-1.5">
+        <button
+          id="tabs-scroll-left"
+          type="button"
+          aria-label="Scroll quizzes left"
+          title="Scroll quizzes left"
+          class="shrink-0 w-8 h-8 mb-0.5 rounded-md bg-[#00205B] hover:bg-[#0A2E6E] border border-[#C5B783]/40 text-[#C5B783] flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <nav id="quiz-tabs" class="tab-scroll flex-1 flex items-center gap-1 overflow-x-auto pt-2 pb-0.5 scroll-smooth" aria-label="Course Quizzes">
+          <!-- Tabs dynamically rendered -->
+        </nav>
+
+        <button
+          id="tabs-scroll-right"
+          type="button"
+          aria-label="Scroll quizzes right"
+          title="Scroll quizzes right"
+          class="shrink-0 w-8 h-8 mb-0.5 rounded-md bg-[#00205B] hover:bg-[#0A2E6E] border border-[#C5B783]/40 text-[#C5B783] flex items-center justify-center transition disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7">
+    <!-- Active Quiz Header -->
+    <section id="quiz-header" class="mb-6"></section>
+
+    <!-- Score Summary Banner (Visible only after submission of active tab) -->
+    <section id="score-banner" class="hidden mb-6"></section>
+
+    <!-- Problems Container -->
+    <section id="problems-container" class="space-y-6"></section>
+
+    <!-- Inline Validation Banner -->
+    <div id="form-error-banner" class="hidden mt-6 rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 flex items-start gap-3">
+      <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <div id="form-error-text">Please check your entries before submitting.</div>
+    </div>
+
+    <!-- Submit Action Bar -->
+    <section id="submit-bar" class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <div class="text-sm text-slate-600">
+        <span class="font-medium text-slate-800">Numeric Format:</span>
+        Enter integers (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">-4</code>),
+        fractions (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">-5/2</code>),
+        or exact decimals (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-mono text-xs">-2.5</code>).
+      </div>
+      <button
+        id="submit-quiz-btn"
+        type="button"
+        class="w-full sm:w-auto px-6 py-3 rounded-lg bg-[#00205B] hover:bg-[#00163E] active:bg-[#001130] text-white font-semibold text-sm shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00205B] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed cursor-pointer"
+      >
+        Submit Quiz
+      </button>
+    </section>
+  </main>
+
+  <!-- Footer with Instructor Testing Tool -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>
+        Modern (State-Space) Control Systems &bull; Automated Assessment Portal
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-slate-400">Testing Tool:</span>
+        <button
+          id="instructor-reset-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium transition cursor-pointer"
+          title="Clears all saved quiz states and student ID in localStorage and regenerates fresh randomized values for all 14 tabs"
+        >
+          Instructor Preview: Simulate New Student
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Custom Confirmation Modal (Replaces window.confirm()) -->
+  <div
+    id="confirm-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-modal-title"
+  >
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <h2 id="confirm-modal-title" class="text-lg font-bold text-slate-900">
+          Confirm Final Submission
+        </h2>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed mb-6">
+        Are you sure you want to submit this quiz? <strong>You can only submit once per quiz tab.</strong> Once submitted, your answers will be permanently locked and graded immediately.
+      </p>
+      <div class="flex items-center justify-end gap-3">
+        <button
+          id="cancel-submit-btn"
+          type="button"
+          class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition cursor-pointer"
+        >
+          Cancel &amp; Review
+        </button>
+        <button
+          id="confirm-submit-btn"
+          type="button"
+          class="px-4 py-2 rounded-lg bg-[#00205B] hover:bg-[#00163E] text-white text-sm font-semibold transition cursor-pointer"
+        >
+          Yes, Submit Quiz
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. EXACT RATIONAL ARITHMETIC ENGINE (Fraction Class & F() Helper)
+     * =========================================================================
+     */
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    class Fraction {
+      constructor(num, den = 1) {
+        if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) {
+          throw new Error("Invalid fraction parameters.");
+        }
+        if (den < 0) {
+          num = -num;
+          den = -den;
+        }
+        if (num === 0) {
+          this.num = 0;
+          this.den = 1;
+        } else {
+          const g = gcd(num, den);
+          this.num = num / g;
+          this.den = den / g;
+        }
+      }
+
+      isZero() {
+        return this.num === 0;
+      }
+
+      neg() {
+        return new Fraction(-this.num, this.den);
+      }
+
+      add(other) {
+        const o = other instanceof Fraction ? other : new Fraction(other);
+        return new Fraction(this.num * o.den + o.num * this.den, this.den * o.den);
+      }
+
+      sub(other) {
+        const o = other instanceof Fraction ? other : new Fraction(other);
+        return new Fraction(this.num * o.den - o.num * this.den, this.den * o.den);
+      }
+
+      mul(other) {
+        const o = other instanceof Fraction ? other : new Fraction(other);
+        return new Fraction(this.num * o.num, this.den * o.den);
+      }
+
+      div(other) {
+        const o = other instanceof Fraction ? other : new Fraction(other);
+        if (o.num === 0) throw new Error("Division by zero.");
+        return new Fraction(this.num * o.den, this.den * o.num);
+      }
+
+      equals(other) {
+        if (!other) return false;
+        const o = other instanceof Fraction ? other : new Fraction(other);
+        return this.num === o.num && this.den === o.den;
+      }
+
+      toJSON() {
+        return { num: this.num, den: this.den };
+      }
+
+      static fromJSON(obj) {
+        if (obj instanceof Fraction) return obj;
+        return new Fraction(obj.num, obj.den);
+      }
+
+      /**
+       * Parses integers ("-4"), fractions ("-5/2"), or exact decimals ("-2.5").
+       * Returns a Fraction instance or null if invalid.
+       */
+      static parse(raw) {
+        if (typeof raw !== "string") return null;
+        const s = raw.trim().replace(/\s+/g, "");
+        if (!s) return null;
+
+        // Fraction form: optional sign, digits, slash, optional sign, digits
+        const fracMatch = s.match(/^([+-]?\d+)\/([+-]?\d+)$/);
+        if (fracMatch) {
+          const n = parseInt(fracMatch[1], 10);
+          const d = parseInt(fracMatch[2], 10);
+          if (d === 0) return null;
+          return new Fraction(n, d);
+        }
+
+        // Integer or decimal form
+        const decMatch = s.match(/^([+-]?)(\d+(?:\.\d+)?|\.\d+)$/);
+        if (decMatch) {
+          const sign = decMatch[1] === "-" ? -1 : 1;
+          const body = decMatch[2];
+          if (!body.includes(".")) {
+            return new Fraction(sign * parseInt(body, 10), 1);
+          }
+          const [intPart, fracPart] = body.split(".");
+          const den = Math.pow(10, fracPart.length);
+          const num = (parseInt(intPart || "0", 10) * den) + parseInt(fracPart, 10);
+          return new Fraction(sign * num, den);
+        }
+
+        return null;
+      }
+
+      /**
+       * Renders clean academic HTML for integers or stacked fractions.
+       * When wrapNeg is true, negative values are enclosed in parentheses.
+       */
+      toHTML(wrapNeg = false) {
+        const isNeg = this.num < 0;
+        const absNum = Math.abs(this.num);
+        let core = "";
+
+        if (this.den === 1) {
+          core = isNeg ? `&minus;${absNum}` : `${absNum}`;
+        } else {
+          const fracHTML = `<span class="frac"><span class="frac-num">${absNum}</span><span class="frac-den">${this.den}</span></span>`;
+          core = isNeg ? `<span class="frac-sign">&minus;${fracHTML}</span>` : fracHTML;
+        }
+
+        return wrapNeg && isNeg ? `(${core})` : core;
+      }
+    }
+
+    function F(num, den = 1) {
+      return new Fraction(num, den);
+    }
+
+    /**
+     * =========================================================================
+     * 2. LINEAR ALGEBRA, RANDOMIZATION & MATH RENDERING UTILITIES
+     * =========================================================================
+     */
+    function randChoice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    /**
+     * Generates `count` integer Fractions in [-2, 2] with at most one 0 entry.
+     */
+    function genConstrainedInts(count, zeroProb = 0.5) {
+      const nz = [-2, -1, 1, 2];
+      const vals = Array.from({ length: count }, () => randChoice(nz));
+      if (Math.random() < zeroProb) {
+        vals[Math.floor(Math.random() * count)] = 0;
+      }
+      return vals.map((v) => F(v));
+    }
+
+    function genConstrainedMat2(zeroProb = 0.5) {
+      const flat = genConstrainedInts(4, zeroProb);
+      return [
+        [flat[0], flat[1]],
+        [flat[2], flat[3]],
+      ];
+    }
+
+    function mat2MulVec(M, v) {
+      return [
+        M[0][0].mul(v[0]).add(M[0][1].mul(v[1])),
+        M[1][0].mul(v[0]).add(M[1][1].mul(v[1])),
+      ];
+    }
+
+    function rowMulMat2(r, M) {
+      return [
+        r[0].mul(M[0][0]).add(r[1].mul(M[1][0])),
+        r[0].mul(M[0][1]).add(r[1].mul(M[1][1])),
+      ];
+    }
+
+    function det2(M) {
+      return M[0][0].mul(M[1][1]).sub(M[0][1].mul(M[1][0]));
+    }
+
+    function serializeVec(vec) {
+      return vec.map((f) => f.toJSON());
+    }
+
+    function deserializeVec(vec) {
+      return vec.map((o) => Fraction.fromJSON(o));
+    }
+
+    function serializeMat(M) {
+      return M.map((row) => row.map((f) => f.toJSON()));
+    }
+
+    function deserializeMat(M) {
+      return M.map((row) => row.map((o) => Fraction.fromJSON(o)));
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderCellHTML(cell) {
+      return cell instanceof Fraction ? cell.toHTML() : String(cell);
+    }
+
+    function renderMatrixHTML(M) {
+      const cols = M[0].length;
+      const cells = M.flat()
+        .map((cell) => `<span class="matrix-cell">${renderCellHTML(cell)}</span>`)
+        .join("");
+      return `<span class="matrix-wrap"><span class="matrix-grid" style="grid-template-columns: repeat(${cols}, auto);">${cells}</span></span>`;
+    }
+
+    function renderColHTML(vec) {
+      const cells = vec
+        .map((cell) => `<span class="matrix-cell">${renderCellHTML(cell)}</span>`)
+        .join("");
+      return `<span class="matrix-wrap"><span class="matrix-grid" style="grid-template-columns: auto;">${cells}</span></span>`;
+    }
+
+    function renderRowHTML(vec) {
+      const cols = vec.length;
+      const cells = vec
+        .map((cell) => `<span class="matrix-cell">${renderCellHTML(cell)}</span>`)
+        .join("");
+      return `<span class="matrix-wrap"><span class="matrix-grid" style="grid-template-columns: repeat(${cols}, auto);">${cells}</span></span>`;
+    }
+
+    /**
+     * Formats an algebraic sum of { coeff: number|Fraction, symbolHTML: string } terms.
+     */
+    function formatExpression(terms) {
+      let out = "";
+      let first = true;
+
+      for (const term of terms) {
+        const f = term.coeff instanceof Fraction ? term.coeff : F(term.coeff);
+        if (f.isZero()) continue;
+
+        const isNeg = f.num < 0;
+        const absF = isNeg ? f.neg() : f;
+        const sym = term.symbolHTML || "";
+
+        let coeffStr = "";
+        if (!sym) {
+          coeffStr = absF.toHTML();
+        } else if (absF.num === 1 && absF.den === 1) {
+          coeffStr = "";
+        } else {
+          coeffStr = absF.toHTML();
+        }
+
+        if (first) {
+          out += (isNeg ? "&minus;" : "") + coeffStr + sym;
+          first = false;
+        } else {
+          out += (isNeg ? " &minus; " : " &plus; ") + coeffStr + sym;
+        }
+      }
+
+      return out || "0";
+    }
+
+    /**
+     * =========================================================================
+     * 3. ALL 14 QUIZZES & CURRICULUM PROBLEM GENERATORS
+     * =========================================================================
+     */
+    function generateControllabilityProblem(idPrefix) {
+      const isCtrl = Math.random() < 0.8;
+      let A, B, AB, Mc;
+
+      if (isCtrl) {
+        for (let tries = 0; tries < 2000; tries++) {
+          A = genConstrainedMat2(0.5);
+          B = genConstrainedInts(2, 0.5);
+          AB = mat2MulVec(A, B);
+          Mc = [[B[0], AB[0]], [B[1], AB[1]]];
+          if (!det2(Mc).isZero()) break;
+        }
+      } else {
+        let found = false;
+        for (let tries = 0; tries < 2000; tries++) {
+          A = genConstrainedMat2(0.5);
+          B = genConstrainedInts(2, 0.5);
+          AB = mat2MulVec(A, B);
+          Mc = [[B[0], AB[0]], [B[1], AB[1]]];
+          if (det2(Mc).isZero()) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          A = [[F(1), F(1)], [F(2), F(0)]];
+          B = [F(1), F(1)];
+          AB = mat2MulVec(A, B);
+          Mc = [[B[0], AB[0]], [B[1], AB[1]]];
+        }
+      }
+
+      const detVal = det2(Mc);
+      return {
+        id: `${idPrefix}_p1`,
+        number: 1,
+        title: "Controllability via rank test",
+        pointNote: "1 pt per entry (6 pts total)",
+        type: "controllability",
+        data: {
+          A: serializeMat(A),
+          B: serializeVec(B),
+          Mc: serializeMat(Mc),
+          det: detVal.toJSON(),
+          isCtrl,
+        },
+        fields: [
+          { key: "c00", kind: "fraction", points: 1, answer: Mc[0][0].toJSON(), label: "M_c(1,1)" },
+          { key: "c01", kind: "fraction", points: 1, answer: Mc[0][1].toJSON(), label: "M_c(1,2)" },
+          { key: "c10", kind: "fraction", points: 1, answer: Mc[1][0].toJSON(), label: "M_c(2,1)" },
+          { key: "c11", kind: "fraction", points: 1, answer: Mc[1][1].toJSON(), label: "M_c(2,2)" },
+          { key: "det", kind: "fraction", points: 1, answer: detVal.toJSON(), label: "det(M_c)" },
+          { key: "status", kind: "radio", points: 1, answer: isCtrl ? "Controllable" : "Not Controllable", label: "Conclusion" },
+        ],
+      };
+    }
+
+    const QUIZZES = [
+      // -----------------------------------------------------------------------
+      // TAB 1: Matrix operations 1 (2 problems, 1 pt each = 2 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz1",
+        number: 1,
+        shortLabel: "Quiz 1: Matrix Ops 1",
+        title: "Matrix operations 1",
+        subtitle: "Compute the scalar product of each row vector and column vector.",
+        maxPoints: 2,
+        generateProblems() {
+          const r1 = genConstrainedInts(2, 0.5);
+          const c1 = genConstrainedInts(2, 0);
+          const ans1 = r1[0].mul(c1[0]).add(r1[1].mul(c1[1]));
+
+          const r2 = genConstrainedInts(3, 0.5);
+          const c2 = genConstrainedInts(3, 0);
+          const ans2 = r2[0].mul(c2[0]).add(r2[1].mul(c2[1])).add(r2[2].mul(c2[2]));
+
+          return [
+            {
+              id: "q1_p1",
+              number: 1,
+              title: "1×2 Row Vector × 2×1 Column Vector",
+              pointNote: "1 pt",
+              type: "matrix_row_col",
+              data: { r: serializeVec(r1), c: serializeVec(c1) },
+              fields: [{ key: "val", kind: "fraction", points: 1, answer: ans1.toJSON(), label: "Result" }],
+            },
+            {
+              id: "q1_p2",
+              number: 2,
+              title: "1×3 Row Vector × 3×1 Column Vector",
+              pointNote: "1 pt",
+              type: "matrix_row_col",
+              data: { r: serializeVec(r2), c: serializeVec(c2) },
+              fields: [{ key: "val", kind: "fraction", points: 1, answer: ans2.toJSON(), label: "Result" }],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 2: Matrix operations 2 (2 problems, 1 pt each = 2 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz2",
+        number: 2,
+        shortLabel: "Quiz 2: Matrix Ops 2",
+        title: "Matrix operations 2",
+        subtitle: "Compute the scalar product of each row vector and column vector.",
+        maxPoints: 2,
+        generateProblems() {
+          const r1 = genConstrainedInts(2, 0.5);
+          const c1 = genConstrainedInts(2, 0);
+          const ans1 = r1[0].mul(c1[0]).add(r1[1].mul(c1[1]));
+
+          const r2 = genConstrainedInts(3, 0.5);
+          const c2 = genConstrainedInts(3, 0);
+          const ans2 = r2[0].mul(c2[0]).add(r2[1].mul(c2[1])).add(r2[2].mul(c2[2]));
+
+          return [
+            {
+              id: "q2_p1",
+              number: 1,
+              title: "1×2 Row Vector × 2×1 Column Vector",
+              pointNote: "1 pt",
+              type: "matrix_row_col",
+              data: { r: serializeVec(r1), c: serializeVec(c1) },
+              fields: [{ key: "val", kind: "fraction", points: 1, answer: ans1.toJSON(), label: "Result" }],
+            },
+            {
+              id: "q2_p2",
+              number: 2,
+              title: "1×3 Row Vector × 3×1 Column Vector",
+              pointNote: "1 pt",
+              type: "matrix_row_col",
+              data: { r: serializeVec(r2), c: serializeVec(c2) },
+              fields: [{ key: "val", kind: "fraction", points: 1, answer: ans2.toJSON(), label: "Result" }],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 3: Matrix operations 3 (2 problems, 1 pt each = 4 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz3",
+        number: 3,
+        shortLabel: "Quiz 3: Matrix Ops 3",
+        title: "Matrix operations 3",
+        subtitle: "Compute each 2×2 matrix and 2×1 column vector product.",
+        maxPoints: 4,
+        generateProblems() {
+          const M1 = genConstrainedMat2(0.5);
+          const v1 = genConstrainedInts(2, 0);
+          const ans1 = mat2MulVec(M1, v1);
+
+          const M2 = genConstrainedMat2(0.5);
+          const v2 = genConstrainedInts(2, 0);
+          const ans2 = mat2MulVec(M2, v2);
+
+          return [
+            {
+              id: "q3_p1",
+              number: 1,
+              title: "2×2 Matrix × 2×1 Column Vector — Part 1",
+              pointNote: "1 pt each (2 pts total)",
+              type: "matrix_2x2_col",
+              data: { M: serializeMat(M1), v: serializeVec(v1) },
+              fields: [
+                { key: "r0", kind: "fraction", points: 1, answer: ans1[0].toJSON(), label: "Row 1" },
+                { key: "r1", kind: "fraction", points: 1, answer: ans1[1].toJSON(), label: "Row 2" },
+              ],
+            },
+            {
+              id: "q3_p2",
+              number: 2,
+              title: "2×2 Matrix × 2×1 Column Vector — Part 2",
+              pointNote: "1 pt each (2 pts total)",
+              type: "matrix_2x2_col",
+              data: { M: serializeMat(M2), v: serializeVec(v2) },
+              fields: [
+                { key: "r0", kind: "fraction", points: 1, answer: ans2[0].toJSON(), label: "Row 1" },
+                { key: "r1", kind: "fraction", points: 1, answer: ans2[1].toJSON(), label: "Row 2" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 4: Steady-State Response (1 problem, 1 pt each = 2 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz4",
+        number: 4,
+        shortLabel: "Quiz 4: Steady-State",
+        title: "Quiz 4: Steady-State Response",
+        subtitle: "Compute the steady-state state vector for a 2-state linear time-invariant (LTI) system under a constant step input.",
+        maxPoints: 2,
+        generateProblems() {
+          // A and B: integer values in [-2, 2] with at most one 0 in each; A invertible & Hurwitz
+          let A, B, u_ss, x_ss;
+          while (true) {
+            A = genConstrainedMat2(0.5);
+            const detA = A[0][0].num * A[1][1].num - A[0][1].num * A[1][0].num;
+            const traceA = A[0][0].num + A[1][1].num;
+            if (detA <= 0 || traceA >= 0) continue;
+
+            B = genConstrainedInts(2, 0.5);
+            u_ss = randChoice([-2, -1, 1, 2]);
+            const rhs0 = B[0].mul(F(-u_ss));
+            const rhs1 = B[1].mul(F(-u_ss));
+            const x1 = A[1][1].mul(rhs0).sub(A[0][1].mul(rhs1)).div(F(detA));
+            const x2 = A[1][0].neg().mul(rhs0).add(A[0][0].mul(rhs1)).div(F(detA));
+            if (x1.den <= 4 && x2.den <= 4) {
+              x_ss = [x1, x2];
+              break;
+            }
+          }
+
+          return [
+            {
+              id: "q4_p1",
+              number: 1,
+              title: "Steady-State Vector Calculation",
+              pointNote: "1 pt each (2 pts total)",
+              type: "steady_state",
+              data: {
+                A: serializeMat(A),
+                B: serializeVec(B),
+                u_ss: F(u_ss).toJSON(),
+                x_ss: serializeVec(x_ss),
+              },
+              fields: [
+                { key: "x1", kind: "fraction", points: 1, answer: x_ss[0].toJSON(), label: "x_ss,1" },
+                { key: "x2", kind: "fraction", points: 1, answer: x_ss[1].toJSON(), label: "x_ss,2" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 5: Operating Point I (1 problem, 2 pts each = 4 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz5",
+        number: 5,
+        shortLabel: "Quiz 5: Op. Point I",
+        title: "Quiz 5: Operating Point I",
+        subtitle: "Given a 2×1 vector of nonlinear state equations and an operating input value, compute the operating state values.",
+        maxPoints: 4,
+        generateProblems() {
+          const a1 = randChoice([1, 2]);
+          const a2 = randChoice([1, 2]);
+          const b1 = randChoice([-2, -1, 1, 2]);
+          const b2 = randChoice([-2, -1, 1, 2]);
+          const c1 = randChoice([-2, -1, 1, 2]);
+          const uBar = a2 === 2 ? randChoice([-2, 2]) : randChoice([-2, -1, 1, 2]);
+          const x2Bar = F(b2 * uBar, a2);
+          const x1Bar = F(c1).mul(x2Bar).mul(x2Bar).add(F(b1 * uBar)).div(F(a1));
+
+          return [
+            {
+              id: "q5_p1",
+              number: 1,
+              title: "Operating Point (Quadratic Nonlinearity)",
+              pointNote: "2 pts each (4 pts total)",
+              type: "op_point_quad",
+              data: {
+                a1, a2, b1, b2, c: c1, uBar,
+                x1Bar: x1Bar.toJSON(),
+                x2Bar: x2Bar.toJSON(),
+              },
+              fields: [
+                { key: "x1", kind: "fraction", points: 2, answer: x1Bar.toJSON(), label: "x1*" },
+                { key: "x2", kind: "fraction", points: 2, answer: x2Bar.toJSON(), label: "x2*" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 6: Operating Point II (1 problem, 2 pts each = 4 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz6",
+        number: 6,
+        shortLabel: "Quiz 6: Op. Point II",
+        title: "Quiz 6: Operating Point II",
+        subtitle: "Given a 2×1 vector of nonlinear state equations with bilinear coupling and an operating input value, compute the operating state values.",
+        maxPoints: 4,
+        generateProblems() {
+          const a1 = randChoice([1, 2]);
+          const b1 = randChoice([-2, -1, 1, 2]);
+          const uBar = a1 === 2 ? randChoice([-2, 2]) : randChoice([-2, -1, 1, 2]);
+          const x1Bar = F(b1 * uBar, a1);
+          const c = randChoice([-1, 1]);
+          const denomTarget = randChoice([1, 2]);
+          const a2 = denomTarget + c * x1Bar.num;
+          const b2 = randChoice([-3, -2, -1, 1, 2, 3]);
+          const x2Bar = F(b2 * uBar, denomTarget);
+
+          return [
+            {
+              id: "q6_p1",
+              number: 1,
+              title: "Operating Point (Bilinear Coupling)",
+              pointNote: "2 pts each (4 pts total)",
+              type: "op_point_bilin",
+              data: {
+                a1, a2, b1, b2, c, uBar,
+                x1Bar: x1Bar.toJSON(),
+                x2Bar: x2Bar.toJSON(),
+              },
+              fields: [
+                { key: "x1", kind: "fraction", points: 2, answer: x1Bar.toJSON(), label: "x1*" },
+                { key: "x2", kind: "fraction", points: 2, answer: x2Bar.toJSON(), label: "x2*" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 7: Linearization (1 problem, 1 pt each = 6 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz7",
+        number: 7,
+        shortLabel: "Quiz 7: Linearization",
+        title: "Quiz 7: Linearization via Jacobian Matrices",
+        subtitle: "Compute the linearized state-space matrices A = ∂f/∂x and B = ∂f/∂u evaluated at the given operating point.",
+        maxPoints: 6,
+        generateProblems() {
+          const nz = [-3, -2, -1, 1, 2, 3];
+          const c1 = randChoice(nz);
+          const c2 = randChoice(nz);
+          const c3 = randChoice(nz);
+          const c4 = randChoice(nz);
+          const c5 = randChoice(nz);
+          const c6 = randChoice([-2, -1, 1, 2]);
+
+          const x1b = randChoice([-2, -1, 1, 2]);
+          const x2b = randChoice([-2, -1, 1, 2]);
+          const ub = randChoice([-2, -1, 1, 2]);
+
+          const A = [
+            [F(2 * c1 * x1b + c2 * x2b), F(c2 * x1b)],
+            [F(c5 * ub), F(2 * c4 * x2b)],
+          ];
+          const B = [
+            F(c3),
+            F(c5 * x1b + 2 * c6 * ub),
+          ];
+
+          return [
+            {
+              id: "q7_p1",
+              number: 1,
+              title: "Jacobian Linearization at Operating Point",
+              pointNote: "1 pt each (6 pts total)",
+              type: "linearization",
+              data: {
+                c1, c2, c3, c4, c5, c6, x1b, x2b, ub,
+                A: serializeMat(A),
+                B: serializeVec(B),
+              },
+              fields: [
+                { key: "a00", kind: "fraction", points: 1, answer: A[0][0].toJSON(), label: "A(1,1)" },
+                { key: "a01", kind: "fraction", points: 1, answer: A[0][1].toJSON(), label: "A(1,2)" },
+                { key: "a10", kind: "fraction", points: 1, answer: A[1][0].toJSON(), label: "A(2,1)" },
+                { key: "a11", kind: "fraction", points: 1, answer: A[1][1].toJSON(), label: "A(2,2)" },
+                { key: "b0", kind: "fraction", points: 1, answer: B[0].toJSON(), label: "B(1,1)" },
+                { key: "b1", kind: "fraction", points: 1, answer: B[1].toJSON(), label: "B(2,1)" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 8: Regulator Design (1 problem, 3 pts each = 6 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz8",
+        number: 8,
+        shortLabel: "Quiz 8: Regulator",
+        title: "Quiz 8: Regulator (State-Feedback) Design",
+        subtitle: "Compute the state-feedback gain matrix K = [k₁  k₂] for u = −Kx using coefficient matching.",
+        maxPoints: 6,
+        generateProblems() {
+          // A and B: integer values in [-2, 2] with at most one 0 in each; a12 != 0 for controllability
+          let A;
+          while (true) {
+            A = genConstrainedMat2(0.5);
+            if (!A[0][1].isZero()) break;
+          }
+          const a11 = A[0][0].num, a12 = A[0][1].num, a21 = A[1][0].num, a22 = A[1][1].num;
+          const b2 = randChoice([-2, -1, 1, 2]);
+
+          const p1 = randChoice([1, 2, 3, 4]);
+          const p2 = randChoice([2, 3, 4, 5]);
+          const alpha1 = p1 + p2;
+          const alpha0 = p1 * p2;
+
+          const k2 = F(alpha1 + a11 + a22, b2);
+          const numK1 = F(alpha0 - a11 * a22 + a12 * a21).add(F(a11 * b2).mul(k2));
+          const k1 = numK1.div(F(a12 * b2));
+
+          const B = [F(0), F(b2)];
+
+          return [
+            {
+              id: "q8_p1",
+              number: 1,
+              title: "State-Feedback Gain Matrix via Coefficient Matching",
+              pointNote: "3 pts each (6 pts total)",
+              type: "regulator",
+              data: {
+                A: serializeMat(A),
+                B: serializeVec(B),
+                alpha1, alpha0,
+                k1: k1.toJSON(),
+                k2: k2.toJSON(),
+              },
+              fields: [
+                { key: "k1", kind: "fraction", points: 3, answer: k1.toJSON(), label: "k1" },
+                { key: "k2", kind: "fraction", points: 3, answer: k2.toJSON(), label: "k2" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 9: Controllability I (1 problem, 1 pt each = 6 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz9",
+        number: 9,
+        shortLabel: "Quiz 9: Ctrl I",
+        title: "Quiz 9: Controllability I",
+        subtitle: "Determine controllability using the rank test",
+        maxPoints: 6,
+        generateProblems() {
+          return [generateControllabilityProblem("q9")];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 10: Controllability II (1 problem, 1 pt each = 6 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz10",
+        number: 10,
+        shortLabel: "Quiz 10: Ctrl II",
+        title: "Quiz 10: Controllability II",
+        subtitle: "Determine controllability using the rank test",
+        maxPoints: 6,
+        generateProblems() {
+          return [generateControllabilityProblem("q10")];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 11: Output Equation (2 problems, 1 pt each = 4 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz11",
+        number: 11,
+        shortLabel: "Quiz 11: Output Eq.",
+        title: "Quiz 11: Linear Output Equation",
+        subtitle: "Given a symbolic 2×1 state vector x and a linear expression for the scalar output y, determine the output matrix C.",
+        maxPoints: 4,
+        generateProblems() {
+          const statePairs = [
+            { s1: `<span class="math-var">&theta;</span>`, s2: `<span class="math-var">&omega;</span>` },
+            { s1: `<span class="math-var">p</span>`, s2: `<span class="math-var">v</span>` },
+            { s1: `<span class="math-var">i</span><sub>L</sub>`, s2: `<span class="math-var">v</span><sub>C</sub>` },
+            { s1: `<span class="math-var">T</span><sub>1</sub>`, s2: `<span class="math-var">T</span><sub>2</sub>` },
+            { s1: `<span class="math-var">h</span><sub>1</sub>`, s2: `<span class="math-var">h</span><sub>2</sub>` },
+          ];
+          const shuffled = [...statePairs].sort(() => Math.random() - 0.5);
+          const pool = [F(-3), F(-2), F(-1), F(1), F(2), F(3), F(-1, 2), F(1, 2), F(3, 2), F(-3, 2)];
+
+          return [0, 1].map((idx) => {
+            const pair = shuffled[idx];
+            let c1 = randChoice(pool);
+            let c2 = randChoice(pool);
+            const r = Math.random();
+            if (r < 0.15) c1 = F(0);
+            else if (r < 0.30) c2 = F(0);
+
+            const swapped = Math.random() < 0.5;
+            const exprTerms = swapped
+              ? [{ coeff: c2, symbolHTML: pair.s2 }, { coeff: c1, symbolHTML: pair.s1 }]
+              : [{ coeff: c1, symbolHTML: pair.s1 }, { coeff: c2, symbolHTML: pair.s2 }];
+            const yExprHTML = formatExpression(exprTerms);
+
+            return {
+              id: `q11_p${idx + 1}`,
+              number: idx + 1,
+              title: `Determine Output Matrix C — System ${idx + 1}`,
+              pointNote: "1 pt each (2 pts total)",
+              type: "output_eq",
+              data: {
+                s1: pair.s1,
+                s2: pair.s2,
+                yExprHTML,
+                c1: c1.toJSON(),
+                c2: c2.toJSON(),
+              },
+              fields: [
+                { key: "c1", kind: "fraction", points: 1, answer: c1.toJSON(), label: "c1" },
+                { key: "c2", kind: "fraction", points: 1, answer: c2.toJSON(), label: "c2" },
+              ],
+            };
+          });
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 12: Observer Design — Gains (1 problem, 3 pts each = 6 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz12",
+        number: 12,
+        shortLabel: "Quiz 12: Observer",
+        title: "Quiz 12: Observer Design (State Estimation Gains)",
+        subtitle: "Compute the Luenberger observer gain matrix L = [l₁  l₂]ᵀ using coefficient matching.",
+        maxPoints: 6,
+        generateProblems() {
+          const a11 = randChoice([-3, -2, -1, 0, 1, 2]);
+          const a12 = randChoice([-2, -1, 1, 2]);
+          const a21 = randChoice([-4, -3, -2, -1, 1, 2, 3, 4]);
+          const a22 = randChoice([-3, -2, -1, 0, 1, 2]);
+          const c1 = randChoice([1, 2]);
+
+          const p1 = randChoice([2, 3, 4, 5]);
+          const p2 = randChoice([3, 4, 5, 6]);
+          const beta1 = p1 + p2;
+          const beta0 = p1 * p2;
+
+          const l1 = F(beta1 + a11 + a22, c1);
+          const numL2 = F(beta0 - a11 * a22 + a12 * a21).add(F(a22 * c1).mul(l1));
+          const l2 = numL2.div(F(a12 * c1));
+
+          const A = [[F(a11), F(a12)], [F(a21), F(a22)]];
+          const C = [F(c1), F(0)];
+
+          return [
+            {
+              id: "q12_p1",
+              number: 1,
+              title: "Observer Gain Matrix via Coefficient Matching",
+              pointNote: "3 pts each (6 pts total)",
+              type: "observer_gain",
+              data: {
+                A: serializeMat(A),
+                C: serializeVec(C),
+                beta1, beta0,
+                l1: l1.toJSON(),
+                l2: l2.toJSON(),
+              },
+              fields: [
+                { key: "l1", kind: "fraction", points: 3, answer: l1.toJSON(), label: "l1" },
+                { key: "l2", kind: "fraction", points: 3, answer: l2.toJSON(), label: "l2" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 13: Observability (1 problem, 1 pt each = 6 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz13",
+        number: 13,
+        shortLabel: "Quiz 13: Obs.",
+        title: "Quiz 13: Observability Analysis",
+        subtitle: "Determine observability using the rank test",
+        maxPoints: 6,
+        generateProblems() {
+          const isObs = Math.random() < 0.8;
+          let A, C, CA, MO;
+
+          if (isObs) {
+            for (let tries = 0; tries < 2000; tries++) {
+              A = genConstrainedMat2(0.5);
+              C = genConstrainedInts(2, 0.5);
+              CA = rowMulMat2(C, A);
+              MO = [C, CA];
+              if (!det2(MO).isZero()) break;
+            }
+          } else {
+            let found = false;
+            for (let tries = 0; tries < 2000; tries++) {
+              A = genConstrainedMat2(0.5);
+              C = genConstrainedInts(2, 0.5);
+              CA = rowMulMat2(C, A);
+              MO = [C, CA];
+              if (det2(MO).isZero()) {
+                found = true;
+                break;
+              }
+            }
+            if (!found) {
+              A = [[F(1), F(2)], [F(1), F(0)]];
+              C = [F(1), F(1)];
+              CA = rowMulMat2(C, A);
+              MO = [C, CA];
+            }
+          }
+
+          const detVal = det2(MO);
+          return [
+            {
+              id: "q13_p1",
+              number: 1,
+              title: "Observability via rank test",
+              pointNote: "1 pt per entry (6 pts total)",
+              type: "observability",
+              data: {
+                A: serializeMat(A),
+                C: serializeVec(C),
+                MO: serializeMat(MO),
+                det: detVal.toJSON(),
+                isObs,
+              },
+              fields: [
+                { key: "o00", kind: "fraction", points: 1, answer: MO[0][0].toJSON(), label: "M_O(1,1)" },
+                { key: "o01", kind: "fraction", points: 1, answer: MO[0][1].toJSON(), label: "M_O(1,2)" },
+                { key: "o10", kind: "fraction", points: 1, answer: MO[1][0].toJSON(), label: "M_O(2,1)" },
+                { key: "o11", kind: "fraction", points: 1, answer: MO[1][1].toJSON(), label: "M_O(2,2)" },
+                { key: "det", kind: "fraction", points: 1, answer: detVal.toJSON(), label: "det(M_O)" },
+                { key: "status", kind: "radio", points: 1, answer: isObs ? "Observable" : "Not Observable", label: "Conclusion" },
+              ],
+            },
+          ];
+        },
+      },
+
+      // -----------------------------------------------------------------------
+      // TAB 14: Observer Design — Butterworth (1 problem, 1 pt each = 3 pts)
+      // -----------------------------------------------------------------------
+      {
+        id: "quiz14",
+        number: 14,
+        shortLabel: "Quiz 14: Butterworth",
+        title: "Quiz 14: Observer Design (3rd-Order Butterworth)",
+        subtitle: "Determine the coefficients of a 3rd-order monic Butterworth characteristic polynomial for the given cutoff frequency.",
+        maxPoints: 3,
+        generateProblems() {
+          const wc = randChoice([1, 2, 3, 4, 5, 6]);
+          const a2_bw = 2 * wc;
+          const a1_bw = 2 * wc * wc;
+          const a0_bw = wc * wc * wc;
+
+          return [
+            {
+              id: "q14_p1",
+              number: 1,
+              title: "3rd-Order Butterworth Characteristic Polynomial",
+              pointNote: "1 pt each (3 pts total)",
+              type: "butterworth",
+              data: { wc, a2: a2_bw, a1: a1_bw, a0: a0_bw },
+              fields: [
+                { key: "a2", kind: "fraction", points: 1, answer: F(a2_bw).toJSON(), label: "a2" },
+                { key: "a1", kind: "fraction", points: 1, answer: F(a1_bw).toJSON(), label: "a1" },
+                { key: "a0", kind: "fraction", points: 1, answer: F(a0_bw).toJSON(), label: "a0" },
+              ],
+            },
+          ];
+        },
+      },
+    ];
+
+    /**
+     * =========================================================================
+     * 4. STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE
+     * =========================================================================
+     */
+    const STORAGE_PREFIX = "modern_ctrl_sys_quiz_v6_";
+    const STUDENT_NAME_KEY = "modern_ctrl_sys_student_name_v6";
+    const STUDENT_ALPHA_KEY = "modern_ctrl_sys_student_alpha_v6";
+    let activeQuizId = QUIZZES[0].id;
+    let currentState = null;
+
+    function getStorageKey(quizId) {
+      return `${STORAGE_PREFIX}${quizId}`;
+    }
+
+    function getSavedStudentName() {
+      try { return localStorage.getItem(STUDENT_NAME_KEY) || ""; }
+      catch { return ""; }
+    }
+
+    function setSavedStudentName(name) {
+      try { localStorage.setItem(STUDENT_NAME_KEY, name); }
+      catch {}
+    }
+
+    function getSavedStudentAlpha() {
+      try { return localStorage.getItem(STUDENT_ALPHA_KEY) || ""; }
+      catch { return ""; }
+    }
+
+    function setSavedStudentAlpha(alpha) {
+      try { localStorage.setItem(STUDENT_ALPHA_KEY, alpha); }
+      catch {}
+    }
+
+    function loadOrInitQuizState(quiz) {
+      const key = getStorageKey(quiz.id);
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved) return JSON.parse(saved);
+      } catch (err) {
+        console.warn("Unable to read quiz state from localStorage.", err);
+      }
+
+      const fresh = {
+        quizId: quiz.id,
+        problems: quiz.generateProblems(),
+        submitted: false,
+        studentName: "",
+        studentAlpha: "",
+        submittedAt: null,
+        responses: {}, // { `${probId}__${fieldKey}`: "raw" }
+        results: {},   // { `${probId}__${fieldKey}`: true/false }
+        score: 0,
+        totalPoints: 0,
+      };
+      fresh.totalPoints = fresh.problems.reduce(
+        (sum, p) => sum + p.fields.reduce((fSum, f) => fSum + (f.points || 1), 0),
+        0
+      );
+      saveQuizState(fresh);
+      return fresh;
+    }
+
+    function saveQuizState(state) {
+      try {
+        localStorage.setItem(getStorageKey(state.quizId), JSON.stringify(state));
+      } catch (err) {
+        console.warn("Unable to persist quiz state.", err);
+      }
+    }
+
+    function getTabSummary(quizId) {
+      try {
+        const raw = localStorage.getItem(getStorageKey(quizId));
+        if (!raw) return null;
+        const st = JSON.parse(raw);
+        if (st.submitted) {
+          return { submitted: true, score: st.score, total: st.totalPoints };
+        }
+      } catch {}
+      return null;
+    }
+
+    /**
+     * =========================================================================
+     * 5. PROBLEM STATEMENT, INPUT GRID & WORKED SOLUTION RENDERERS
+     * =========================================================================
+     */
+    function fieldId(probId, key) {
+      return `${probId}__${key}`;
+    }
+
+    function renderNumericInput(probId, key, placeholder = "0", widthClass = "w-20") {
+      const fid = fieldId(probId, key);
+      const val = currentState.responses[fid] || "";
+      const isSub = currentState.submitted;
+      const isCorrect = currentState.results[fid];
+
+      let borderClass = "border-slate-300 bg-white";
+      if (isSub) {
+        borderClass = isCorrect
+          ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+          : "border-rose-500 bg-rose-50 text-rose-900 font-semibold";
+      }
+
+      return `
+        <input
+          type="text"
+          id="inp-${fid}"
+          data-fid="${fid}"
+          value="${escapeHTML(val)}"
+          placeholder="${placeholder}"
+          autocomplete="off"
+          ${isSub ? "disabled" : ""}
+          class="${widthClass} text-center rounded-md border px-2 py-1.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#00205B] focus:border-[#00205B] transition disabled:cursor-not-allowed ${borderClass}"
+        />
+      `;
+    }
+
+    function renderMatrixInputGrid(probId, keys2D, widthClass = "w-20") {
+      const cols = keys2D[0].length;
+      const inputs = keys2D.flat().map((k) => renderNumericInput(probId, k, "?", widthClass)).join("");
+      return `<span class="matrix-wrap"><span class="matrix-input-grid" style="grid-template-columns: repeat(${cols}, auto);">${inputs}</span></span>`;
+    }
+
+    function renderRadioGroup(probId, key, options) {
+      const fid = fieldId(probId, key);
+      const val = currentState.responses[fid] || "";
+      const isSub = currentState.submitted;
+      const isCorrect = currentState.results[fid];
+
+      return `
+        <div class="inline-flex flex-wrap items-center gap-3">
+          ${options.map((opt) => {
+            const checked = val === opt;
+            let pillClass = "border-slate-300 bg-white hover:bg-slate-50 text-slate-700";
+            if (isSub && checked) {
+              pillClass = isCorrect
+                ? "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold"
+                : "border-rose-500 bg-rose-50 text-rose-900 font-semibold";
+            } else if (!isSub && checked) {
+              pillClass = "border-[#00205B] bg-[#00205B]/10 text-[#00205B] font-semibold";
+            }
+            return `
+              <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-sm transition ${isSub ? "cursor-not-allowed opacity-90" : "cursor-pointer"} ${pillClass}">
+                <input
+                  type="radio"
+                  name="radio-${fid}"
+                  data-fid="${fid}"
+                  value="${opt}"
+                  ${checked ? "checked" : ""}
+                  ${isSub ? "disabled" : ""}
+                  class="accent-[#00205B]"
+                />
+                <span>${opt}</span>
+              </label>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    /** Render the body (prompt + inputs) for each problem type */
+    function renderProblemBody(prob) {
+      const d = prob.data;
+      const pid = prob.id;
+
+      switch (prob.type) {
+        case "matrix_row_col": {
+          const r = deserializeVec(d.r);
+          const c = deserializeVec(d.c);
+          return `
+            <p class="text-sm text-slate-600 mb-4">Compute the product:</p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex items-center justify-center overflow-x-auto">
+              <div class="flex items-center gap-2 text-lg sm:text-xl math-font text-slate-900 whitespace-nowrap">
+                ${renderRowHTML(r)}
+                ${renderColHTML(c)}
+                <span class="mx-1">=</span>
+                ${renderNumericInput(pid, "val", "?", "w-24")}
+              </div>
+            </div>
+          `;
+        }
+
+        case "matrix_2x2_col": {
+          const M = deserializeMat(d.M);
+          const v = deserializeVec(d.v);
+          return `
+            <p class="text-sm text-slate-600 mb-4">Compute the matrix-vector product:</p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex items-center justify-center overflow-x-auto">
+              <div class="flex items-center gap-2 text-lg sm:text-xl math-font text-slate-900 whitespace-nowrap">
+                ${renderMatrixHTML(M)}
+                ${renderColHTML(v)}
+                <span class="mx-1">=</span>
+                ${renderMatrixInputGrid(pid, [["r0"], ["r1"]], "w-20")}
+              </div>
+            </div>
+          `;
+        }
+
+        case "steady_state": {
+          const A = deserializeMat(d.A);
+          const B = deserializeVec(d.B);
+          const u_ss = Fraction.fromJSON(d.u_ss);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Consider the linear state equation
+              <span class="math-font"><span class="math-vec math-dot">x</span> = <span class="math-vec">A</span><span class="math-vec">x</span> + <span class="math-vec">B</span><span class="math-var">u</span></span>
+              with constant step input <span class="math-font"><span class="math-var">u</span>(<span class="math-var">t</span>) = ${u_ss.toHTML()}</span>.
+              Compute the steady-state state vector <span class="math-font"><span class="math-vec">x</span><sub>ss</sub></span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex flex-wrap items-center justify-center gap-6 overflow-x-auto text-lg math-font">
+              <div><span class="math-vec">A</span> = ${renderMatrixHTML(A)}</div>
+              <div><span class="math-vec">B</span> = ${renderColHTML(B)}</div>
+              <div><span class="math-var">u</span><sub>ss</sub> = ${u_ss.toHTML()}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm font-semibold text-slate-800">Your Answer:</span>
+              <span class="math-font text-lg"><span class="math-vec">x</span><sub>ss</sub> =</span>
+              ${renderMatrixInputGrid(pid, [["x1"], ["x2"]], "w-20")}
+            </div>
+          `;
+        }
+
+        case "op_point_quad": {
+          const eq1 = formatExpression([
+            { coeff: -d.a1, symbolHTML: `<span class="math-var">x</span><sub>1</sub>` },
+            { coeff: d.c, symbolHTML: `<span class="math-var">x</span><sub>2</sub><sup>2</sup>` },
+            { coeff: d.b1, symbolHTML: `<span class="math-var">u</span>` },
+          ]);
+          const eq2 = formatExpression([
+            { coeff: -d.a2, symbolHTML: `<span class="math-var">x</span><sub>2</sub>` },
+            { coeff: d.b2, symbolHTML: `<span class="math-var">u</span>` },
+          ]);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Given the nonlinear state equations below and operating input
+              <span class="math-font"><span class="math-var">u</span><sup>*</sup> = ${F(d.uBar).toHTML()}</span>,
+              compute the operating state values <span class="math-font"><span class="math-var">x</span><sub>1</sub><sup>*</sup></span> and <span class="math-font"><span class="math-var">x</span><sub>2</sub><sup>*</sup></span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex items-center justify-center overflow-x-auto text-lg math-font">
+              ${renderColHTML([`<span class="math-var math-dot">x</span><sub>1</sub>`, `<span class="math-var math-dot">x</span><sub>2</sub>`])}
+              <span class="mx-2">=</span>
+              ${renderColHTML([eq1, eq2])}
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm font-semibold text-slate-800">Operating State Vector:</span>
+              <span class="math-font text-lg">${renderColHTML([`<span class="math-var">x</span><sub>1</sub><sup>*</sup>`, `<span class="math-var">x</span><sub>2</sub><sup>*</sup>`])} =</span>
+              ${renderMatrixInputGrid(pid, [["x1"], ["x2"]], "w-20")}
+            </div>
+          `;
+        }
+
+        case "op_point_bilin": {
+          const eq1 = formatExpression([
+            { coeff: -d.a1, symbolHTML: `<span class="math-var">x</span><sub>1</sub>` },
+            { coeff: d.b1, symbolHTML: `<span class="math-var">u</span>` },
+          ]);
+          const eq2 = formatExpression([
+            { coeff: -d.a2, symbolHTML: `<span class="math-var">x</span><sub>2</sub>` },
+            { coeff: d.c, symbolHTML: `<span class="math-var">x</span><sub>1</sub><span class="math-var">x</span><sub>2</sub>` },
+            { coeff: d.b2, symbolHTML: `<span class="math-var">u</span>` },
+          ]);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Given the nonlinear state equations below and operating input
+              <span class="math-font"><span class="math-var">u</span><sup>*</sup> = ${F(d.uBar).toHTML()}</span>,
+              compute the operating state values <span class="math-font"><span class="math-var">x</span><sub>1</sub><sup>*</sup></span> and <span class="math-font"><span class="math-var">x</span><sub>2</sub><sup>*</sup></span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex items-center justify-center overflow-x-auto text-lg math-font">
+              ${renderColHTML([`<span class="math-var math-dot">x</span><sub>1</sub>`, `<span class="math-var math-dot">x</span><sub>2</sub>`])}
+              <span class="mx-2">=</span>
+              ${renderColHTML([eq1, eq2])}
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm font-semibold text-slate-800">Operating State Vector:</span>
+              <span class="math-font text-lg">${renderColHTML([`<span class="math-var">x</span><sub>1</sub><sup>*</sup>`, `<span class="math-var">x</span><sub>2</sub><sup>*</sup>`])} =</span>
+              ${renderMatrixInputGrid(pid, [["x1"], ["x2"]], "w-20")}
+            </div>
+          `;
+        }
+
+        case "linearization": {
+          const f1 = formatExpression([
+            { coeff: d.c1, symbolHTML: `<span class="math-var">x</span><sub>1</sub><sup>2</sup>` },
+            { coeff: d.c2, symbolHTML: `<span class="math-var">x</span><sub>1</sub><span class="math-var">x</span><sub>2</sub>` },
+            { coeff: d.c3, symbolHTML: `<span class="math-var">u</span>` },
+          ]);
+          const f2 = formatExpression([
+            { coeff: d.c4, symbolHTML: `<span class="math-var">x</span><sub>2</sub><sup>2</sup>` },
+            { coeff: d.c5, symbolHTML: `<span class="math-var">x</span><sub>1</sub><span class="math-var">u</span>` },
+            { coeff: d.c6, symbolHTML: `<span class="math-var">u</span><sup>2</sup>` },
+          ]);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Linearize the nonlinear state equations below about the operating point
+              <span class="math-font">(<span class="math-var">x</span><sub>1</sub><sup>*</sup>, <span class="math-var">x</span><sub>2</sub><sup>*</sup>, <span class="math-var">u</span><sup>*</sup>) = (${F(d.x1b).toHTML()}, ${F(d.x2b).toHTML()}, ${F(d.ub).toHTML()})</span>
+              by computing the Jacobian matrices
+              <span class="math-font"><span class="math-vec">A</span> = &part;<span class="math-vec">f</span>/&part;<span class="math-vec">x</span></span> and
+              <span class="math-font"><span class="math-vec">B</span> = &part;<span class="math-vec">f</span>/&part;<span class="math-var">u</span></span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex items-center justify-center overflow-x-auto text-lg math-font">
+              ${renderColHTML([`<span class="math-var math-dot">x</span><sub>1</sub>`, `<span class="math-var math-dot">x</span><sub>2</sub>`])}
+              <span class="mx-2">=</span>
+              ${renderColHTML([f1, f2])}
+            </div>
+            <div class="flex flex-wrap items-center gap-8">
+              <div class="flex items-center gap-2">
+                <span class="math-font text-lg"><span class="math-vec">A</span> =</span>
+                ${renderMatrixInputGrid(pid, [["a00", "a01"], ["a10", "a11"]], "w-18")}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="math-font text-lg"><span class="math-vec">B</span> =</span>
+                ${renderMatrixInputGrid(pid, [["b0"], ["b1"]], "w-18")}
+              </div>
+            </div>
+          `;
+        }
+
+        case "regulator": {
+          const A = deserializeMat(d.A);
+          const B = deserializeVec(d.B);
+          const poly = formatExpression([
+            { coeff: 1, symbolHTML: `<span class="math-var">s</span><sup>2</sup>` },
+            { coeff: d.alpha1, symbolHTML: `<span class="math-var">s</span>` },
+            { coeff: d.alpha0, symbolHTML: "" },
+          ]);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              For the system <span class="math-font"><span class="math-vec math-dot">x</span> = <span class="math-vec">A</span><span class="math-vec">x</span> + <span class="math-vec">B</span><span class="math-var">u</span></span>
+              with state-feedback control law <span class="math-font"><span class="math-var">u</span> = &minus;<span class="math-vec">K</span><span class="math-vec">x</span></span>,
+              find the regulator gain matrix <span class="math-font"><span class="math-vec">K</span> = [<span class="math-var">k</span><sub>1</sub> &nbsp; <span class="math-var">k</span><sub>2</sub>]</span>
+              such that the closed-loop characteristic polynomial is <span class="math-font">${poly}</span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex flex-wrap items-center justify-center gap-6 overflow-x-auto text-lg math-font">
+              <div><span class="math-vec">A</span> = ${renderMatrixHTML(A)}</div>
+              <div><span class="math-vec">B</span> = ${renderColHTML(B)}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm font-semibold text-slate-800">Regulator Gains:</span>
+              <span class="math-font text-lg"><span class="math-vec">K</span> =</span>
+              ${renderMatrixInputGrid(pid, [["k1", "k2"]], "w-20")}
+            </div>
+          `;
+        }
+
+        case "controllability": {
+          const A = deserializeMat(d.A);
+          const B = deserializeVec(d.B);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Given the matrices <span class="math-vec">A</span> and <span class="math-vec">B</span> below, determine controllability using the rank test.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex flex-wrap items-center justify-center gap-6 overflow-x-auto text-lg math-font">
+              <div><span class="math-vec">A</span> = ${renderMatrixHTML(A)}</div>
+              <div><span class="math-vec">B</span> = ${renderColHTML(B)}</div>
+            </div>
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center gap-6">
+                <div class="flex items-center gap-2">
+                  <span class="math-font text-lg"><span class="math-vec">M</span><sub>c</sub> =</span>
+                  ${renderMatrixInputGrid(pid, [["c00", "c01"], ["c10", "c11"]], "w-18")}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-slate-800 math-font">det(<span class="math-vec">M</span><sub>c</sub>) =</span>
+                  ${renderNumericInput(pid, "det", "?", "w-20")}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm font-semibold text-slate-800">System Status:</span>
+                ${renderRadioGroup(pid, "status", ["Controllable", "Not Controllable"])}
+              </div>
+            </div>
+          `;
+        }
+
+        case "output_eq": {
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Given the symbolic state vector <span class="math-vec">x</span> and the linear output expression for <span class="math-var">y</span> below,
+              determine the <span class="math-font">1 &times; 2</span> output matrix <span class="math-vec">C</span> such that
+              <span class="math-font"><span class="math-var">y</span> = <span class="math-vec">C</span><span class="math-vec">x</span></span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex flex-wrap items-center justify-center gap-8 overflow-x-auto text-lg math-font">
+              <div><span class="math-vec">x</span> = ${renderColHTML([d.s1, d.s2])}</div>
+              <div><span class="math-var">y</span> = ${d.yExprHTML}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm font-semibold text-slate-800">Output Matrix:</span>
+              <span class="math-font text-lg"><span class="math-vec">C</span> =</span>
+              ${renderMatrixInputGrid(pid, [["c1", "c2"]], "w-20")}
+            </div>
+          `;
+        }
+
+        case "observability": {
+          const A = deserializeMat(d.A);
+          const C = deserializeVec(d.C);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Given the matrices <span class="math-vec">A</span> and <span class="math-vec">C</span> below, determine observability using the rank test.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex flex-wrap items-center justify-center gap-6 overflow-x-auto text-lg math-font">
+              <div><span class="math-vec">A</span> = ${renderMatrixHTML(A)}</div>
+              <div><span class="math-vec">C</span> = ${renderRowHTML(C)}</div>
+            </div>
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center gap-6">
+                <div class="flex items-center gap-2">
+                  <span class="math-font text-lg"><span class="math-vec">M</span><sub>O</sub> =</span>
+                  ${renderMatrixInputGrid(pid, [["o00", "o01"], ["o10", "o11"]], "w-18")}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-slate-800 math-font">det(<span class="math-vec">M</span><sub>O</sub>) =</span>
+                  ${renderNumericInput(pid, "det", "?", "w-20")}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="text-sm font-semibold text-slate-800">System Status:</span>
+                ${renderRadioGroup(pid, "status", ["Observable", "Not Observable"])}
+              </div>
+            </div>
+          `;
+        }
+
+        case "observer_gain": {
+          const A = deserializeMat(d.A);
+          const C = deserializeVec(d.C);
+          const poly = formatExpression([
+            { coeff: 1, symbolHTML: `<span class="math-var">s</span><sup>2</sup>` },
+            { coeff: d.beta1, symbolHTML: `<span class="math-var">s</span>` },
+            { coeff: d.beta0, symbolHTML: "" },
+          ]);
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Given <span class="math-vec">A</span> and <span class="math-vec">C</span> below, compute the observer gain matrix
+              <span class="math-font"><span class="math-vec">L</span> = ${renderColHTML([`<span class="math-var">l</span><sub>1</sub>`, `<span class="math-var">l</span><sub>2</sub>`])}</span>
+              using coefficient matching
+              for the desired observer characteristic polynomial <span class="math-font">${poly}</span>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-5 mb-5 flex flex-wrap items-center justify-center gap-6 overflow-x-auto text-lg math-font">
+              <div><span class="math-vec">A</span> = ${renderMatrixHTML(A)}</div>
+              <div><span class="math-vec">C</span> = ${renderRowHTML(C)}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-sm font-semibold text-slate-800">Observer Gains:</span>
+              <span class="math-font text-lg"><span class="math-vec">L</span> =</span>
+              ${renderMatrixInputGrid(pid, [["l1"], ["l2"]], "w-20")}
+            </div>
+          `;
+        }
+
+        case "butterworth": {
+          return `
+            <p class="text-sm text-slate-600 leading-relaxed mb-4">
+              Determine the coefficients <span class="math-font"><span class="math-var">a</span><sub>2</sub>, <span class="math-var">a</span><sub>1</sub>, <span class="math-var">a</span><sub>0</sub></span>
+              of the 3rd-order Butterworth characteristic polynomial
+              <span class="math-font"><span class="math-var">s</span><sup>3</sup> + <span class="math-var">a</span><sub>2</sub><span class="math-var">s</span><sup>2</sup> + <span class="math-var">a</span><sub>1</sub><span class="math-var">s</span> + <span class="math-var">a</span><sub>0</sub></span>
+              for a cutoff frequency of <span class="math-font">&omega;<sub>c</sub> = ${d.wc} rad/s</span>.
+            </p>
+
+            <!-- Butterworth Coefficient Reference Table -->
+            <div class="mb-5 overflow-x-auto">
+              <table class="w-full max-w-2xl mx-auto border-collapse border border-slate-400 text-center text-sm sm:text-base math-font bg-white">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-900">
+                    <th class="border border-slate-400 px-3 py-2 font-bold">Butterworth</th>
+                    <th class="border border-slate-400 px-3 py-2 font-bold"><span class="math-var">a</span><sub>5</sub></th>
+                    <th class="border border-slate-400 px-3 py-2 font-bold"><span class="math-var">a</span><sub>4</sub></th>
+                    <th class="border border-slate-400 px-3 py-2 font-bold"><span class="math-var">a</span><sub>3</sub></th>
+                    <th class="border border-slate-400 px-3 py-2 font-bold"><span class="math-var">a</span><sub>2</sub></th>
+                    <th class="border border-slate-400 px-3 py-2 font-bold"><span class="math-var">a</span><sub>1</sub></th>
+                    <th class="border border-slate-400 px-3 py-2 font-bold"><span class="math-var">a</span><sub>0</sub></th>
+                  </tr>
+                </thead>
+                <tbody class="text-slate-800">
+                  <tr>
+                    <td class="border border-slate-400 px-3 py-1.5 font-bold">2<sup>nd</sup></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5">1.41</td>
+                    <td class="border border-slate-400 px-3 py-1.5">1</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-400 px-3 py-1.5 font-bold">3<sup>rd</sup></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5">2</td>
+                    <td class="border border-slate-400 px-3 py-1.5">2</td>
+                    <td class="border border-slate-400 px-3 py-1.5">1</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-400 px-3 py-1.5 font-bold">4<sup>th</sup></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5">2.61</td>
+                    <td class="border border-slate-400 px-3 py-1.5">3.41</td>
+                    <td class="border border-slate-400 px-3 py-1.5">2.61</td>
+                    <td class="border border-slate-400 px-3 py-1.5">1</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-400 px-3 py-1.5 font-bold">5<sup>th</sup></td>
+                    <td class="border border-slate-400 px-3 py-1.5"></td>
+                    <td class="border border-slate-400 px-3 py-1.5">3.24</td>
+                    <td class="border border-slate-400 px-3 py-1.5">5.24</td>
+                    <td class="border border-slate-400 px-3 py-1.5">5.24</td>
+                    <td class="border border-slate-400 px-3 py-1.5">3.24</td>
+                    <td class="border border-slate-400 px-3 py-1.5">1</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-400 px-3 py-1.5 font-bold">6<sup>th</sup></td>
+                    <td class="border border-slate-400 px-3 py-1.5">3.86</td>
+                    <td class="border border-slate-400 px-3 py-1.5">7.46</td>
+                    <td class="border border-slate-400 px-3 py-1.5">9.14</td>
+                    <td class="border border-slate-400 px-3 py-1.5">7.46</td>
+                    <td class="border border-slate-400 px-3 py-1.5">3.86</td>
+                    <td class="border border-slate-400 px-3 py-1.5">1</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-5 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-4">
+              <div class="flex items-center gap-2">
+                <span class="math-font text-lg"><span class="math-var">a</span><sub>2</sub> =</span>
+                ${renderNumericInput(pid, "a2", "?", "w-20")}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="math-font text-lg"><span class="math-var">a</span><sub>1</sub> =</span>
+                ${renderNumericInput(pid, "a1", "?", "w-20")}
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="math-font text-lg"><span class="math-var">a</span><sub>0</sub> =</span>
+                ${renderNumericInput(pid, "a0", "?", "w-24")}
+              </div>
+            </div>
+          `;
+        }
+      }
+      return "";
+    }
+
+    /** Build dynamic step-by-step worked solution HTML for each problem type */
+    function renderWorkedSolution(prob) {
+      const d = prob.data;
+      let stepsHTML = "";
+
+      switch (prob.type) {
+        case "matrix_row_col": {
+          const r = deserializeVec(d.r);
+          const c = deserializeVec(d.c);
+          const ans = Fraction.fromJSON(prob.fields[0].answer);
+          const mults = r.map((rv, i) => `${rv.toHTML(true)} &middot; ${c[i].toHTML(true)}`).join(" &plus; ");
+          const prods = r.map((rv, i) => rv.mul(c[i]));
+          const sumStr = formatExpression(prods.map((p) => ({ coeff: p, symbolHTML: "" })));
+          stepsHTML = `
+            <div>${mults} = ${sumStr} = <strong>${ans.toHTML()}</strong></div>
+          `;
+          break;
+        }
+
+        case "matrix_2x2_col": {
+          const M = deserializeMat(d.M);
+          const v = deserializeVec(d.v);
+          const r0 = Fraction.fromJSON(prob.fields[0].answer);
+          const r1 = Fraction.fromJSON(prob.fields[1].answer);
+          stepsHTML = `
+            <div>Row 1: ${M[0][0].toHTML(true)} &middot; ${v[0].toHTML(true)} &plus; ${M[0][1].toHTML(true)} &middot; ${v[1].toHTML(true)} = <strong>${r0.toHTML()}</strong></div>
+            <div>Row 2: ${M[1][0].toHTML(true)} &middot; ${v[0].toHTML(true)} &plus; ${M[1][1].toHTML(true)} &middot; ${v[1].toHTML(true)} = <strong>${r1.toHTML()}</strong></div>
+            <div>Result: ${renderColHTML([r0, r1])}</div>
+          `;
+          break;
+        }
+
+        case "steady_state": {
+          const A = deserializeMat(d.A);
+          const B = deserializeVec(d.B);
+          const u = Fraction.fromJSON(d.u_ss);
+          const x = deserializeVec(d.x_ss);
+          const rhs = B.map((b) => b.mul(u).neg());
+          stepsHTML = `
+            <div>At steady state, <span class="math-vec math-dot">x</span> = 0 &rArr; <span class="math-vec">A</span><span class="math-vec">x</span><sub>ss</sub> + <span class="math-vec">B</span><span class="math-var">u</span><sub>ss</sub> = 0 &rArr; <span class="math-vec">A</span><span class="math-vec">x</span><sub>ss</sub> = &minus;<span class="math-vec">B</span><span class="math-var">u</span><sub>ss</sub>.</div>
+            <div>${renderMatrixHTML(A)} <span class="math-vec">x</span><sub>ss</sub> = ${renderColHTML(rhs)}</div>
+            <div>Solving <span class="math-vec">x</span><sub>ss</sub> = &minus;<span class="math-vec">A</span><sup>&minus;1</sup><span class="math-vec">B</span><span class="math-var">u</span><sub>ss</sub> gives <span class="math-vec">x</span><sub>ss</sub> = <strong>${renderColHTML(x)}</strong>.</div>
+          `;
+          break;
+        }
+
+        case "op_point_quad": {
+          const x1b = Fraction.fromJSON(d.x1Bar);
+          const x2b = Fraction.fromJSON(d.x2Bar);
+          stepsHTML = `
+            <div>Set <span class="math-var math-dot">x</span><sub>2</sub> = 0: ${formatExpression([{ coeff: -d.a2, symbolHTML: `<span class="math-var">x</span><sub>2</sub><sup>*</sup>` }, { coeff: d.b2 * d.uBar, symbolHTML: "" }])} = 0 &rArr; <span class="math-var">x</span><sub>2</sub><sup>*</sup> = <strong>${x2b.toHTML()}</strong>.</div>
+            <div>Substitute <span class="math-var">x</span><sub>2</sub><sup>*</sup> = ${x2b.toHTML()} and <span class="math-var">u</span><sup>*</sup> = ${F(d.uBar).toHTML()} into <span class="math-var math-dot">x</span><sub>1</sub> = 0:</div>
+            <div>${formatExpression([{ coeff: -d.a1, symbolHTML: `<span class="math-var">x</span><sub>1</sub><sup>*</sup>` }, { coeff: F(d.c).mul(x2b).mul(x2b).add(F(d.b1 * d.uBar)), symbolHTML: "" }])} = 0 &rArr; <span class="math-var">x</span><sub>1</sub><sup>*</sup> = <strong>${x1b.toHTML()}</strong>.</div>
+          `;
+          break;
+        }
+
+        case "op_point_bilin": {
+          const x1b = Fraction.fromJSON(d.x1Bar);
+          const x2b = Fraction.fromJSON(d.x2Bar);
+          const coeffX2 = F(-d.a2).add(F(d.c).mul(x1b));
+          stepsHTML = `
+            <div>Set <span class="math-var math-dot">x</span><sub>1</sub> = 0: ${formatExpression([{ coeff: -d.a1, symbolHTML: `<span class="math-var">x</span><sub>1</sub><sup>*</sup>` }, { coeff: d.b1 * d.uBar, symbolHTML: "" }])} = 0 &rArr; <span class="math-var">x</span><sub>1</sub><sup>*</sup> = <strong>${x1b.toHTML()}</strong>.</div>
+            <div>Substitute <span class="math-var">x</span><sub>1</sub><sup>*</sup> = ${x1b.toHTML()} and <span class="math-var">u</span><sup>*</sup> = ${F(d.uBar).toHTML()} into <span class="math-var math-dot">x</span><sub>2</sub> = 0:</div>
+            <div>${formatExpression([{ coeff: coeffX2, symbolHTML: `<span class="math-var">x</span><sub>2</sub><sup>*</sup>` }, { coeff: d.b2 * d.uBar, symbolHTML: "" }])} = 0 &rArr; <span class="math-var">x</span><sub>2</sub><sup>*</sup> = <strong>${x2b.toHTML()}</strong>.</div>
+          `;
+          break;
+        }
+
+        case "linearization": {
+          const A = deserializeMat(d.A);
+          const B = deserializeVec(d.B);
+          const df1dx1 = formatExpression([{ coeff: 2 * d.c1, symbolHTML: `<span class="math-var">x</span><sub>1</sub>` }, { coeff: d.c2, symbolHTML: `<span class="math-var">x</span><sub>2</sub>` }]);
+          const df1dx2 = formatExpression([{ coeff: d.c2, symbolHTML: `<span class="math-var">x</span><sub>1</sub>` }]);
+          const df2dx1 = formatExpression([{ coeff: d.c5, symbolHTML: `<span class="math-var">u</span>` }]);
+          const df2dx2 = formatExpression([{ coeff: 2 * d.c4, symbolHTML: `<span class="math-var">x</span><sub>2</sub>` }]);
+          const df2du = formatExpression([{ coeff: d.c5, symbolHTML: `<span class="math-var">x</span><sub>1</sub>` }, { coeff: 2 * d.c6, symbolHTML: `<span class="math-var">u</span>` }]);
+          stepsHTML = `
+            <div>Symbolic Jacobians:
+              <span class="math-vec">A</span>(<span class="math-vec">x</span>,<span class="math-var">u</span>) = ${renderMatrixHTML([[df1dx1, df1dx2], [df2dx1, df2dx2]])}, &nbsp;
+              <span class="math-vec">B</span>(<span class="math-vec">x</span>,<span class="math-var">u</span>) = ${renderColHTML([F(d.c3).toHTML(), df2du])}
+            </div>
+            <div>Evaluating at (${F(d.x1b).toHTML()}, ${F(d.x2b).toHTML()}, ${F(d.ub).toHTML()}):
+              <span class="math-vec">A</span> = <strong>${renderMatrixHTML(A)}</strong>, &nbsp;
+              <span class="math-vec">B</span> = <strong>${renderColHTML(B)}</strong>
+            </div>
+          `;
+          break;
+        }
+
+        case "regulator": {
+          const A = deserializeMat(d.A);
+          const B = deserializeVec(d.B);
+          const k1 = Fraction.fromJSON(d.k1);
+          const k2 = Fraction.fromJSON(d.k2);
+          const b2 = B[1].num;
+          const a11 = A[0][0].num, a12 = A[0][1].num, a21 = A[1][0].num, a22 = A[1][1].num;
+          stepsHTML = `
+            <div><span class="math-vec">A</span> &minus; <span class="math-vec">B</span><span class="math-vec">K</span> = ${renderMatrixHTML([
+              [F(a11).toHTML(), F(a12).toHTML()],
+              [formatExpression([{ coeff: a21, symbolHTML: "" }, { coeff: -b2, symbolHTML: `<span class="math-var">k</span><sub>1</sub>` }]),
+               formatExpression([{ coeff: a22, symbolHTML: "" }, { coeff: -b2, symbolHTML: `<span class="math-var">k</span><sub>2</sub>` }])],
+            ])}</div>
+            <div>Matching <span class="math-var">s</span><sup>1</sup> coefficient: ${formatExpression([{ coeff: b2, symbolHTML: `<span class="math-var">k</span><sub>2</sub>` }, { coeff: -(a11 + a22), symbolHTML: "" }])} = ${d.alpha1} &rArr; <span class="math-var">k</span><sub>2</sub> = <strong>${k2.toHTML()}</strong>.</div>
+            <div>Matching <span class="math-var">s</span><sup>0</sup> coefficient: (${a11})(${a22} &minus; ${b2}<span class="math-var">k</span><sub>2</sub>) &minus; (${a12})(${a21} &minus; ${b2}<span class="math-var">k</span><sub>1</sub>) = ${d.alpha0} &rArr; <span class="math-var">k</span><sub>1</sub> = <strong>${k1.toHTML()}</strong>.</div>
+            <div>Result: <span class="math-vec">K</span> = <strong>${renderRowHTML([k1, k2])}</strong></div>
+          `;
+          break;
+        }
+
+        case "controllability": {
+          const Mc = deserializeMat(d.Mc);
+          const det = Fraction.fromJSON(d.det);
+          stepsHTML = `
+            <div>Controllability matrix: <span class="math-vec">M</span><sub>c</sub> = [<span class="math-vec">B</span> &nbsp; <span class="math-vec">A</span><span class="math-vec">B</span>] = <strong>${renderMatrixHTML(Mc)}</strong></div>
+            <div>Determinant: det(<span class="math-vec">M</span><sub>c</sub>) = ${Mc[0][0].toHTML(true)}&middot;${Mc[1][1].toHTML(true)} &minus; ${Mc[0][1].toHTML(true)}&middot;${Mc[1][0].toHTML(true)} = <strong>${det.toHTML()}</strong></div>
+            <div>Since det(<span class="math-vec">M</span><sub>c</sub>) ${det.isZero() ? "= 0 &rArr; rank(<span class=\"math-vec\">M</span><sub>c</sub>) &lt; 2" : "&ne; 0 &rArr; rank(<span class=\"math-vec\">M</span><sub>c</sub>) = 2"}, the system is <strong>${d.isCtrl ? "Controllable" : "Not Controllable"}</strong>.</div>
+          `;
+          break;
+        }
+
+        case "output_eq": {
+          const c1 = Fraction.fromJSON(d.c1);
+          const c2 = Fraction.fromJSON(d.c2);
+          stepsHTML = `
+            <div>Matching <span class="math-var">y</span> = <span class="math-var">c</span><sub>1</sub>(${d.s1}) + <span class="math-var">c</span><sub>2</sub>(${d.s2}) to <span class="math-var">y</span> = ${d.yExprHTML} gives:</div>
+            <div><span class="math-vec">C</span> = <strong>${renderRowHTML([c1, c2])}</strong></div>
+          `;
+          break;
+        }
+
+        case "observability": {
+          const MO = deserializeMat(d.MO);
+          const det = Fraction.fromJSON(d.det);
+          stepsHTML = `
+            <div>Observability matrix: <span class="math-vec">M</span><sub>O</sub> = <strong>${renderMatrixHTML(MO)}</strong></div>
+            <div>Determinant: det(<span class="math-vec">M</span><sub>O</sub>) = ${MO[0][0].toHTML(true)}&middot;${MO[1][1].toHTML(true)} &minus; ${MO[0][1].toHTML(true)}&middot;${MO[1][0].toHTML(true)} = <strong>${det.toHTML()}</strong></div>
+            <div>Since det(<span class="math-vec">M</span><sub>O</sub>) ${det.isZero() ? "= 0 &rArr; rank(<span class=\"math-vec\">M</span><sub>O</sub>) &lt; 2" : "&ne; 0 &rArr; rank(<span class=\"math-vec\">M</span><sub>O</sub>) = 2"}, the system is <strong>${d.isObs ? "Observable" : "Not Observable"}</strong>.</div>
+          `;
+          break;
+        }
+
+        case "observer_gain": {
+          const A = deserializeMat(d.A);
+          const C = deserializeVec(d.C);
+          const l1 = Fraction.fromJSON(d.l1);
+          const l2 = Fraction.fromJSON(d.l2);
+          const c1 = C[0].num;
+          const a11 = A[0][0].num, a12 = A[0][1].num, a21 = A[1][0].num, a22 = A[1][1].num;
+          stepsHTML = `
+            <div><span class="math-vec">A</span> &minus; <span class="math-vec">L</span><span class="math-vec">C</span> = ${renderMatrixHTML([
+              [formatExpression([{ coeff: a11, symbolHTML: "" }, { coeff: -c1, symbolHTML: `<span class="math-var">l</span><sub>1</sub>` }]), F(a12).toHTML()],
+              [formatExpression([{ coeff: a21, symbolHTML: "" }, { coeff: -c1, symbolHTML: `<span class="math-var">l</span><sub>2</sub>` }]), F(a22).toHTML()],
+            ])}</div>
+            <div>Matching <span class="math-var">s</span><sup>1</sup> coefficient: ${formatExpression([{ coeff: c1, symbolHTML: `<span class="math-var">l</span><sub>1</sub>` }, { coeff: -(a11 + a22), symbolHTML: "" }])} = ${d.beta1} &rArr; <span class="math-var">l</span><sub>1</sub> = <strong>${l1.toHTML()}</strong>.</div>
+            <div>Matching <span class="math-var">s</span><sup>0</sup> coefficient: (${a11} &minus; ${c1}<span class="math-var">l</span><sub>1</sub>)(${a22}) &minus; (${a12})(${a21} &minus; ${c1}<span class="math-var">l</span><sub>2</sub>) = ${d.beta0} &rArr; <span class="math-var">l</span><sub>2</sub> = <strong>${l2.toHTML()}</strong>.</div>
+            <div>Result: <span class="math-vec">L</span> = <strong>${renderColHTML([l1, l2])}</strong></div>
+          `;
+          break;
+        }
+
+        case "butterworth": {
+          stepsHTML = `
+            <div>Normalized 3rd-order Butterworth polynomial: <span class="math-var">s</span><sup>3</sup> + 2<span class="math-var">s</span><sup>2</sup> + 2<span class="math-var">s</span> + 1</div>
+            <div>Frequency scaling (<span class="math-var">s</span> &rarr; <span class="math-var">s</span>/&omega;<sub>c</sub> with &omega;<sub>c</sub> = ${d.wc}): <span class="math-var">s</span><sup>3</sup> + 2&omega;<sub>c</sub><span class="math-var">s</span><sup>2</sup> + 2&omega;<sub>c</sub><sup>2</sup><span class="math-var">s</span> + &omega;<sub>c</sub><sup>3</sup></div>
+            <div>
+              <span class="math-var">a</span><sub>2</sub> = 2(${d.wc}) = <strong>${d.a2}</strong>, &nbsp;
+              <span class="math-var">a</span><sub>1</sub> = 2(${d.wc}<sup>2</sup>) = <strong>${d.a1}</strong>, &nbsp;
+              <span class="math-var">a</span><sub>0</sub> = ${d.wc}<sup>3</sup> = <strong>${d.a0}</strong>
+            </div>
+          `;
+          break;
+        }
+      }
+
+      return `
+        <div class="mt-5 pt-4 border-t border-slate-200 bg-slate-50/90 -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 py-4 rounded-b-xl">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#00205B] mb-2">
+            Worked Solution
+          </div>
+          <div class="space-y-2 text-sm sm:text-base math-font text-slate-800 overflow-x-auto leading-relaxed">
+            ${stepsHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Generates and downloads a crisp PNG score receipt containing the student's
+     * name, quiz number/title, score, and submission timestamp.
+     */
+    function downloadScorePNG(quiz, state) {
+      const width = 840;
+      const height = 430;
+      const dpr = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const pct = Math.round((state.score / state.totalPoints) * 100);
+
+      // Background
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, width, height);
+
+      // Card container
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(24, 24, width - 48, height - 48, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Header bar (Navy Blue with Gold accent stripe)
+      ctx.fillStyle = "#00205B";
+      ctx.beginPath();
+      ctx.roundRect(24, 24, width - 48, 92, [16, 16, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = "#C5B783";
+      ctx.fillRect(24, 112, width - 48, 4);
+
+      ctx.fillStyle = "#C5B783";
+      ctx.font = "600 13px 'Segoe UI', Inter, -apple-system, sans-serif";
+      ctx.fillText("EW306 QUIZ PORTAL", 56, 58);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 24px 'Segoe UI', Inter, -apple-system, sans-serif";
+      ctx.fillText("Official Quiz Score Receipt", 56, 92);
+
+      // Divider rows
+      const drawField = (label, value, x, y) => {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "600 13px Inter, -apple-system, sans-serif";
+        ctx.fillText(label.toUpperCase(), x, y);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 22px Inter, -apple-system, sans-serif";
+        ctx.fillText(value, x, y + 30);
+      };
+
+      drawField("Student Name", state.studentName, 56, 158);
+      if (state.studentAlpha) {
+        drawField("Alpha", state.studentAlpha, 560, 158);
+      }
+      drawField("Quiz", `Quiz ${quiz.number} — ${quiz.title}`, 56, 232);
+
+      // Score box
+      const boxBg = pct === 100 ? "#ecfdf5" : pct >= 50 ? "#fffbeb" : "#fff1f2";
+      const boxBorder = pct === 100 ? "#10b981" : pct >= 50 ? "#f59e0b" : "#f43f5e";
+      const boxText = pct === 100 ? "#065f46" : pct >= 50 ? "#92400e" : "#9f1239";
+
+      ctx.fillStyle = boxBg;
+      ctx.strokeStyle = boxBorder;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(56, 290, width - 112, 84, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = boxText;
+      ctx.font = "600 13px Inter, -apple-system, sans-serif";
+      ctx.fillText("FINAL SCORE", 80, 318);
+
+      ctx.font = "700 28px Inter, -apple-system, sans-serif";
+      ctx.fillText(`${state.score} / ${state.totalPoints} points (${pct}%)`, 80, 354);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "500 13px Inter, -apple-system, sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`Submitted: ${state.submittedAt}`, width - 80, 350);
+      ctx.textAlign = "left";
+
+      // Trigger download
+      const safeName = state.studentName.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "Student";
+      const link = document.createElement("a");
+      link.download = `Quiz_${quiz.number}_${safeName}.png`;
+      link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function renderScoreBanner(quiz) {
+      const banner = document.getElementById("score-banner");
+      if (!currentState.submitted) {
+        banner.classList.add("hidden");
+        banner.innerHTML = "";
+        return;
+      }
+
+      const pct = Math.round((currentState.score / currentState.totalPoints) * 100);
+      let theme = "bg-emerald-50 border-emerald-200 text-emerald-900";
+      let badge = "bg-emerald-600 text-white";
+      if (pct === 0) {
+        theme = "bg-rose-50 border-rose-200 text-rose-900";
+        badge = "bg-rose-600 text-white";
+      } else if (pct < 100) {
+        theme = "bg-amber-50 border-amber-200 text-amber-900";
+        badge = "bg-amber-600 text-white";
+      }
+
+      banner.className = `mb-6 rounded-xl border p-5 sm:p-6 shadow-sm ${theme}`;
+      banner.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider opacity-75 mb-1">
+              Official Graded Result
+            </div>
+            <div class="text-2xl sm:text-3xl font-bold tracking-tight">
+              Score: ${currentState.score} / ${currentState.totalPoints} points &mdash; ${pct}%
+            </div>
+            <div class="text-sm mt-1.5 opacity-90">
+              <span class="font-semibold">Student:</span> ${escapeHTML(currentState.studentName)}${
+                currentState.studentAlpha ? ` &nbsp;&bull;&nbsp; <span class="font-semibold">Alpha:</span> ${escapeHTML(currentState.studentAlpha)}` : ""
+              }
+              &nbsp;&bull;&nbsp;
+              <span class="font-semibold">Submitted:</span> ${escapeHTML(currentState.submittedAt)}
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
+            <div class="px-4 py-2 rounded-lg text-sm font-bold shadow-xs ${badge}">
+              ${pct === 100 ? "Perfect Score" : pct >= 50 ? "Partial Credit" : "Needs Review"}
+            </div>
+            <button
+              id="download-png-btn"
+              type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00205B] hover:bg-[#00163E] text-white text-sm font-semibold shadow-xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+              </svg>
+              <span>Download Score (.png)</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("download-png-btn")?.addEventListener("click", () => {
+        downloadScorePNG(quiz, currentState);
+      });
+    }
+
+    function updateTabScrollButtons() {
+      const nav = document.getElementById("quiz-tabs");
+      const leftBtn = document.getElementById("tabs-scroll-left");
+      const rightBtn = document.getElementById("tabs-scroll-right");
+      if (!nav || !leftBtn || !rightBtn) return;
+
+      leftBtn.disabled = nav.scrollLeft <= 2;
+      rightBtn.disabled = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 2;
+    }
+
+    function renderTabs() {
+      const nav = document.getElementById("quiz-tabs");
+      let completedCount = 0;
+      let earnedTotal = 0;
+      let completedPossibleTotal = 0;
+
+      nav.innerHTML = QUIZZES.map((quiz) => {
+        const isActive = quiz.id === activeQuizId;
+        const summary = getTabSummary(quiz.id);
+        if (summary && summary.submitted) {
+          completedCount++;
+          earnedTotal += summary.score;
+          completedPossibleTotal += summary.total;
+        }
+
+        const activeClasses = isActive
+          ? "bg-[#F3F5F8] text-[#00205B] font-bold border-t-2 border-[#C5B783] shadow-xs"
+          : "text-slate-200 hover:text-white hover:bg-[#0A2E6E]/70 font-medium border-t-2 border-transparent";
+
+        const badgeHTML = summary && summary.submitted
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+              isActive
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-emerald-500/25 text-emerald-200"
+            }">${summary.score}/${summary.total}</span>`
+          : "";
+
+        return `
+          <button
+            type="button"
+            data-quiz-id="${quiz.id}"
+            class="shrink-0 px-3.5 py-2 rounded-t-lg text-xs sm:text-sm transition whitespace-nowrap cursor-pointer flex items-center ${activeClasses}"
+          >
+            <span>${escapeHTML(quiz.shortLabel)}</span>
+            ${badgeHTML}
+          </button>
+        `;
+      }).join("");
+
+      nav.querySelectorAll("button[data-quiz-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeQuizId = btn.dataset.quizId;
+          renderApp();
+        });
+      });
+
+      const activeBtn = nav.querySelector(`button[data-quiz-id="${activeQuizId}"]`);
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      }
+      requestAnimationFrame(updateTabScrollButtons);
+
+      const progressEl = document.getElementById("overall-progress");
+      if (progressEl) {
+        progressEl.innerHTML = `Completed: ${completedCount} / ${QUIZZES.length} Quizzes &bull; Total: ${earnedTotal} / ${completedPossibleTotal} pts`;
+      }
+    }
+
+    function renderQuizHeader(quiz) {
+      const idx = QUIZZES.findIndex((q) => q.id === quiz.id);
+      const hasPrev = idx > 0;
+      const hasNext = idx < QUIZZES.length - 1;
+
+      document.getElementById("quiz-header").innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-[#00205B] tracking-tight">${quiz.title}</h2>
+            <p class="text-sm text-slate-600 mt-1">${quiz.subtitle}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden shadow-2xs">
+              <button
+                id="prev-quiz-btn"
+                type="button"
+                ${hasPrev ? "" : "disabled"}
+                class="px-2.5 py-1.5 text-xs font-semibold text-[#00205B] hover:bg-slate-100 transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 border-r border-slate-200"
+                title="Previous Quiz"
+              >
+                <span>&larr;</span>
+                <span>Prev</span>
+              </button>
+              <button
+                id="next-quiz-btn"
+                type="button"
+                ${hasNext ? "" : "disabled"}
+                class="px-2.5 py-1.5 text-xs font-semibold text-[#00205B] hover:bg-slate-100 transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1"
+                title="Next Quiz"
+              >
+                <span>Next</span>
+                <span>&rarr;</span>
+              </button>
+            </div>
+            <div class="text-xs font-semibold uppercase tracking-wider px-3 py-1.5 rounded-full ${
+              currentState.submitted
+                ? "bg-slate-200 text-slate-700"
+                : "bg-[#00205B]/10 text-[#00205B]"
+            }">
+              ${currentState.submitted ? "Submitted & Locked" : "In Progress"}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("prev-quiz-btn")?.addEventListener("click", () => {
+        if (hasPrev) {
+          activeQuizId = QUIZZES[idx - 1].id;
+          renderApp();
+        }
+      });
+
+      document.getElementById("next-quiz-btn")?.addEventListener("click", () => {
+        if (hasNext) {
+          activeQuizId = QUIZZES[idx + 1].id;
+          renderApp();
+        }
+      });
+    }
+
+    function renderProblems() {
+      const container = document.getElementById("problems-container");
+      container.innerHTML = currentState.problems.map((prob) => {
+        const totalPts = prob.fields.reduce((sum, f) => sum + (f.points || 1), 0);
+        let statusBadge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">${prob.pointNote || `${totalPts} pts`}</span>`;
+        if (currentState.submitted) {
+          const earned = prob.fields.reduce(
+            (sum, f) => sum + (currentState.results[fieldId(prob.id, f.key)] ? (f.points || 1) : 0),
+            0
+          );
+          const allRight = earned === totalPts;
+          statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+            allRight ? "bg-emerald-100 text-emerald-800" : earned > 0 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"
+          }">${earned} / ${totalPts} pts</span>`;
+        }
+
+        return `
+          <article class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <h3 class="text-base font-bold text-slate-900">
+                Problem ${prob.number}: ${prob.title}
+              </h3>
+              ${statusBadge}
+            </div>
+            ${renderProblemBody(prob)}
+            ${currentState.submitted ? renderWorkedSolution(prob) : ""}
+          </article>
+        `;
+      }).join("");
+
+      if (!currentState.submitted) {
+        container.querySelectorAll("input[data-fid]").forEach((el) => {
+          const evt = el.type === "radio" ? "change" : "input";
+          el.addEventListener(evt, (e) => {
+            currentState.responses[e.target.dataset.fid] = e.target.value;
+            hideFormError();
+          });
+        });
+      }
+    }
+
+    function renderControlsState() {
+      const nameInput = document.getElementById("student-id-input");
+      const alphaInput = document.getElementById("student-alpha-input");
+      const submitBtn = document.getElementById("submit-quiz-btn");
+
+      const sharedName = currentState.submitted ? currentState.studentName : (getSavedStudentName() || currentState.studentName || "");
+      const sharedAlpha = currentState.submitted ? (currentState.studentAlpha || "") : (getSavedStudentAlpha() || currentState.studentAlpha || "");
+      nameInput.value = sharedName;
+      nameInput.disabled = currentState.submitted;
+
+      alphaInput.value = sharedAlpha;
+      alphaInput.disabled = currentState.submitted;
+
+      submitBtn.disabled = currentState.submitted;
+      submitBtn.textContent = currentState.submitted ? "Quiz Submitted" : "Submit Quiz";
+    }
+
+    function renderApp() {
+      const quiz = QUIZZES.find((q) => q.id === activeQuizId) || QUIZZES[0];
+      currentState = loadOrInitQuizState(quiz);
+      renderTabs();
+      renderQuizHeader(quiz);
+      renderScoreBanner(quiz);
+      renderProblems();
+      renderControlsState();
+      hideFormError();
+    }
+
+    /**
+     * =========================================================================
+     * 7. VALIDATION, SUBMISSION & GRADING
+     * =========================================================================
+     */
+    function showFormError(msg) {
+      document.getElementById("form-error-text").textContent = msg;
+      document.getElementById("form-error-banner").classList.remove("hidden");
+    }
+
+    function hideFormError() {
+      document.getElementById("form-error-banner").classList.add("hidden");
+      document.getElementById("student-id-error").classList.add("hidden");
+      document.getElementById("student-alpha-error").classList.add("hidden");
+    }
+
+    function validateBeforeConfirm() {
+      hideFormError();
+      const nameInput = document.getElementById("student-id-input");
+      const alphaInput = document.getElementById("student-alpha-input");
+      const studentName = nameInput.value.trim();
+      const studentAlpha = alphaInput.value.trim();
+
+      if (!studentName) {
+        document.getElementById("student-id-error").classList.remove("hidden");
+        nameInput.focus();
+        showFormError("Please enter your Student Name before submitting.");
+        return false;
+      }
+
+      if (!studentAlpha) {
+        document.getElementById("student-alpha-error").classList.remove("hidden");
+        alphaInput.focus();
+        showFormError("Please enter your Alpha before submitting.");
+        return false;
+      }
+
+      for (const prob of currentState.problems) {
+        for (const f of prob.fields) {
+          const fid = fieldId(prob.id, f.key);
+          const raw = (currentState.responses[fid] || "").trim();
+          if (!raw) {
+            showFormError(`Please complete "${f.label}" in Problem ${prob.number} before submitting.`);
+            document.getElementById(`inp-${fid}`)?.focus();
+            return false;
+          }
+          if (f.kind === "fraction" && !Fraction.parse(raw)) {
+            showFormError(`Invalid numeric format ("${raw}") for "${f.label}" in Problem ${prob.number}. Use integers, fractions (e.g., -5/2), or decimals.`);
+            document.getElementById(`inp-${fid}`)?.focus();
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function finalizeSubmission() {
+      const studentName = document.getElementById("student-id-input").value.trim();
+      const studentAlpha = document.getElementById("student-alpha-input").value.trim();
+      setSavedStudentName(studentName);
+      setSavedStudentAlpha(studentAlpha);
+      currentState.studentName = studentName;
+      currentState.studentAlpha = studentAlpha;
+      currentState.submittedAt = new Date().toLocaleString(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+      });
+
+      let score = 0;
+      const results = {};
+
+      for (const prob of currentState.problems) {
+        for (const f of prob.fields) {
+          const fid = fieldId(prob.id, f.key);
+          const raw = (currentState.responses[fid] || "").trim();
+          let isCorrect = false;
+          if (f.kind === "fraction") {
+            const parsed = Fraction.parse(raw);
+            const keyFrac = Fraction.fromJSON(f.answer);
+            isCorrect = parsed !== null && parsed.equals(keyFrac);
+          } else {
+            isCorrect = raw === f.answer;
+          }
+          if (isCorrect) score += (f.points || 1);
+          results[fid] = isCorrect;
+        }
+      }
+
+      currentState.score = score;
+      currentState.results = results;
+      currentState.submitted = true;
+
+      saveQuizState(currentState);
+      document.getElementById("confirm-modal").classList.add("hidden");
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * =========================================================================
+     * 8. EVENT LISTENERS
+     * =========================================================================
+     */
+    document.addEventListener("DOMContentLoaded", () => {
+      const tabNav = document.getElementById("quiz-tabs");
+      document.getElementById("tabs-scroll-left").addEventListener("click", () => {
+        tabNav.scrollBy({ left: -260, behavior: "smooth" });
+      });
+      document.getElementById("tabs-scroll-right").addEventListener("click", () => {
+        tabNav.scrollBy({ left: 260, behavior: "smooth" });
+      });
+      tabNav.addEventListener("scroll", updateTabScrollButtons);
+      window.addEventListener("resize", updateTabScrollButtons);
+
+      document.getElementById("student-id-input").addEventListener("input", (e) => {
+        setSavedStudentName(e.target.value);
+        if (currentState && !currentState.submitted) {
+          currentState.studentName = e.target.value;
+          hideFormError();
+        }
+      });
+
+      document.getElementById("student-alpha-input").addEventListener("input", (e) => {
+        setSavedStudentAlpha(e.target.value);
+        if (currentState && !currentState.submitted) {
+          currentState.studentAlpha = e.target.value;
+          hideFormError();
+        }
+      });
+
+      document.getElementById("submit-quiz-btn").addEventListener("click", () => {
+        if (currentState.submitted) return;
+        if (validateBeforeConfirm()) {
+          document.getElementById("confirm-modal").classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("cancel-submit-btn").addEventListener("click", () => {
+        document.getElementById("confirm-modal").classList.add("hidden");
+      });
+
+      document.getElementById("confirm-submit-btn").addEventListener("click", finalizeSubmission);
+
+      document.getElementById("instructor-reset-btn").addEventListener("click", () => {
+        try {
+          localStorage.removeItem(STUDENT_NAME_KEY);
+          localStorage.removeItem(STUDENT_ALPHA_KEY);
+          QUIZZES.forEach((q) => localStorage.removeItem(getStorageKey(q.id)));
+        } catch (err) {
+          console.warn("Could not clear localStorage.", err);
+        }
+        renderApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      renderApp();
+    });
+  </script>
+</body>
+</html>
